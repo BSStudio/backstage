@@ -31,6 +31,9 @@
 .DS_Store
 *.pem
 
+# rendered output of scripts/email-preview.tsx
+/.email-preview/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
