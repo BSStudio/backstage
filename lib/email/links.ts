@@ -9,7 +9,7 @@ const STUDIO_LINKS: CatalogueEntry[] = [
   { icon: "📋", name: "Planka", url: "https://planka.bsstudio.hu" },
   { icon: "✉️", name: "Felkérések", url: "https://felkeres.bsstudio.hu" },
   { icon: "💬", name: "Mattermost", url: "https://mattermost.bsstudio.hu" },
-  { icon: "📺", name: "Adásweb", url: "https://adasweb.bsstudio.hu" },
+  { icon: "📺", name: "Adásweb", url: "https://adas.bsstudio.hu" },
 ];
 
 export const MATTERMOST_URL = "https://mattermost.bsstudio.hu";

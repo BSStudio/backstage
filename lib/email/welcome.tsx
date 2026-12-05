@@ -3,6 +3,7 @@ import {
   BRAND,
   Callout,
   Catalogue,
+  Closing,
   EmailDocument,
   InfoBox,
   Link,
@@ -107,12 +108,11 @@ function WelcomeEmail({
       </Prose>
 
       <Sections>
-        <Section title="🔑 Regisztráció és IT fiókok">
+        <Section title="🔑 Regisztráció és IT fiók">
           Létrehoztuk a fiókodat az <Link href={loginUrl}>Autentik</Link> (IdP)
-          rendszerben. Ezzel eléred a Backstage-t, az Adáswebet, a
-          Felkéréskezelőt, a Wikit és a Plankát.
+          rendszerben. Ezzel érheted el a stúdió összes belső alkalmazását.
           {workstationLogin &&
-            " Ugyanezzel a felhasználónévvel és jelszóval lépsz be a stúdió vágógépeire is."}
+            " Ugyanezzel a felhasználónévvel és jelszóval léphetsz be a stúdió vágógépeire is."}
           <InfoBox>
             <strong>Felhasználóneved:</strong> <code>{username}</code>
             <br />
@@ -123,10 +123,10 @@ function WelcomeEmail({
         </Section>
 
         <Section title="📊 Adataid a Backstage-en">
-          A stúdiósok adatait a <Link href={portalUrl}>Backstage-en</Link>{" "}
-          tartjuk nyilván. Lépj be, nézd át a profilodat, és töltsd ki, ami
-          hiányzik! Ott találod a stúdió naptárát, a szabad vágógépeket és az
-          összes belső alkalmazást is.
+          A tagok adatait a <Link href={portalUrl}>Backstage-en</Link> tartjuk
+          nyilván. Lépj be, nézd át a profilodat, és töltsd ki, ami hiányzik! Ha
+          nem tudod, hol keress valamit, kezdd itt: a naptár, a szabad vágógépek
+          és minden fontos link egy helyen van.
         </Section>
 
         {mailingListAddress && (
@@ -152,8 +152,8 @@ function WelcomeEmail({
 
         <Section title="💬 Belső kommunikáció">
           A mindennapi dumára a <Link href={MATTERMOST_URL}>Mattermostot</Link>{" "}
-          használjuk. Ide regisztrálj be, és csatlakozz minden számodra érdekes
-          csatornához!
+          használjuk. Lépj be a „BSS Login” gombbal, és csatlakozz minden
+          számodra érdekes csatornához!
         </Section>
       </Sections>
 
@@ -166,12 +166,11 @@ function WelcomeEmail({
         }}
       />
 
-      <Prose>
-        <p style={{ margin: 0 }}>
-          Ha bármilyen elakadásod van, keress bátran minket vagy a többi
-          stúdióst, írj Mattermoston, vagy válaszolj erre a levélre!
-        </p>
-      </Prose>
+      <Closing>
+        Ha bármivel elakadnál, vagy kérdésed lenne, keress bátran minket vagy a
+        többi stúdióst! Mattermoston mindenkit elérsz, de erre a levélre is
+        válaszolhatsz.
+      </Closing>
 
       <Catalogue
         title="Hasznos linkgyűjtemény"

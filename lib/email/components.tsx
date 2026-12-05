@@ -152,6 +152,23 @@ export function Prose({ children }: { children: ComponentChildren }) {
   );
 }
 
+export function Closing({ children }: { children: ComponentChildren }) {
+  return (
+    <tr>
+      <td
+        style={{
+          padding: "20px 40px 30px 40px",
+          color: "#555555",
+          fontSize: "15px",
+          lineHeight: 1.5,
+        }}
+      >
+        {children}
+      </td>
+    </tr>
+  );
+}
+
 export function Section({
   title,
   children,
@@ -219,7 +236,7 @@ export function Callout({
 }) {
   return (
     <tr>
-      <td style={{ padding: "10px 40px 30px 40px" }}>
+      <td style={{ padding: "10px 40px" }}>
         <Table
           style={{
             backgroundColor: "#fdf2e9",

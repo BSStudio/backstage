@@ -62,7 +62,7 @@ describe("renderWelcomeEmail", () => {
 
   it("says the same account opens the workstations when AD is configured", () => {
     const sentence =
-      "Ugyanezzel a felhasználónévvel és jelszóval lépsz be a stúdió vágógépeire is.";
+      "Ugyanezzel a felhasználónévvel és jelszóval léphetsz be a stúdió vágógépeire is.";
     const { html, text } = render();
 
     expect(html).toContain(sentence);
@@ -94,6 +94,50 @@ describe("renderWelcomeEmail", () => {
     );
     expect(text).not.toContain("szólhatsz");
     expect(text).not.toContain("forms.gle");
+  });
+
+  it("names one account that opens every internal application", () => {
+    const { html, text } = render();
+    const flat = text.replace(/\s+/g, " ");
+
+    expect(html).toContain("Regisztráció és IT fiók<");
+    expect(flat).toContain(
+      "Ezzel érheted el a stúdió összes belső alkalmazását.",
+    );
+    expect(flat).not.toContain("Plankát");
+  });
+
+  it("calls Backstage the place to start, holding the members' data", () => {
+    const flat = render().text.replace(/\s+/g, " ");
+
+    expect(flat).toContain("A tagok adatait a Backstage-en");
+    expect(flat).toContain(
+      "Ha nem tudod, hol keress valamit, kezdd itt: a naptár, a szabad vágógépek és minden fontos link egy helyen van.",
+    );
+    expect(flat).not.toContain("stúdiósok");
+  });
+
+  it("sends the member into Mattermost through the studio login", () => {
+    const flat = render().text.replace(/\s+/g, " ");
+
+    expect(flat).toContain("Lépj be a „BSS Login” gombbal");
+    expect(flat).not.toContain("regisztrálj");
+  });
+
+  it("links the Adásweb at its own host", () => {
+    const { html } = render();
+
+    expect(html).toContain('href="https://adas.bsstudio.hu"');
+    expect(html).not.toContain("adasweb");
+  });
+
+  it("closes by offering help on Mattermost or by reply", () => {
+    const flat = render().text.replace(/\s+/g, " ");
+
+    expect(flat).toContain(
+      "Ha bármivel elakadnál, vagy kérdésed lenne, keress bátran minket vagy a többi stúdióst! Mattermoston mindenkit elérsz, de erre a levélre is válaszolhatsz.",
+    );
+    expect(flat).not.toContain("elakadásod");
   });
 
   it("keeps the space after the shared drive's folder name", () => {
