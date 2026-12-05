@@ -13,19 +13,25 @@ import {
 import {
   FEATURE_GUIDE_QUERY,
   type FeatureContext,
+  featureGuideHref,
   featureHighlights,
 } from "@/lib/features";
 
 export function FeatureGuide(context: FeatureContext) {
   const router = useRouter();
   const pathname = usePathname();
-  const open = useSearchParams().get(FEATURE_GUIDE_QUERY) === "1";
+  const searchParams = useSearchParams();
+  const open = searchParams.get(FEATURE_GUIDE_QUERY) === "1";
 
   return (
     <Dialog
       open={open}
       onOpenChange={(next) => {
-        if (!next) router.replace(pathname, { scroll: false });
+        if (!next) {
+          router.replace(featureGuideHref(pathname, searchParams, false), {
+            scroll: false,
+          });
+        }
       }}
     >
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">

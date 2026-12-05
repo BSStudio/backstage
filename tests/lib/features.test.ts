@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type FeatureContext, featureHighlights } from "@/lib/features";
+import {
+  type FeatureContext,
+  featureGuideHref,
+  featureHighlights,
+} from "@/lib/features";
 
 const MEMBER: FeatureContext = {
   memberId: "uuid-member-1",
@@ -63,5 +67,24 @@ describe("featureHighlights", () => {
       expect(highlight.linkLabel).not.toBe("");
       expect(highlight.href.startsWith("/")).toBe(true);
     }
+  });
+});
+
+describe("featureGuideHref", () => {
+  it("opens the guide on top of the page's own query", () => {
+    expect(featureGuideHref("/admin/sync-jobs", "status=FAILED", true)).toBe(
+      "/admin/sync-jobs?status=FAILED&features=1",
+    );
+  });
+
+  it("closes the guide and keeps the rest of the query", () => {
+    expect(featureGuideHref("/admin/audit", "actor=x&features=1", false)).toBe(
+      "/admin/audit?actor=x",
+    );
+  });
+
+  it("drops the question mark once nothing is left", () => {
+    expect(featureGuideHref("/", "features=1", false)).toBe("/");
+    expect(featureGuideHref("/", "", true)).toBe("/?features=1");
   });
 });

@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -31,7 +31,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { FEATURE_GUIDE_QUERY } from "@/lib/features";
+import { featureGuideHref } from "@/lib/features";
 import { NAV_LABELS } from "@/lib/nav-labels";
 import { canViewAdminArea } from "@/lib/permissions";
 import { releaseLink } from "@/lib/release-link";
@@ -177,6 +177,7 @@ function NavSection({
 
 export function AppSidebar({ role }: { role: UserRole }) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const canSeeAdminNav = canViewAdminArea(role);
 
   return (
@@ -199,7 +200,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Mit tud a Backstage?">
-              <Link href={`?${FEATURE_GUIDE_QUERY}=1`}>
+              <Link href={featureGuideHref(pathname, searchParams, true)}>
                 <CircleQuestionMark />
                 <span>Mit tud a Backstage?</span>
               </Link>

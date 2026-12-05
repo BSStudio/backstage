@@ -14,6 +14,18 @@ import type { UserRole } from "@/types";
 /** The query that opens the guide, so any surface can link to it instead of sharing state. */
 export const FEATURE_GUIDE_QUERY = "features";
 
+export function featureGuideHref(
+  pathname: string,
+  search: string | URLSearchParams,
+  open: boolean,
+): string {
+  const params = new URLSearchParams(search);
+  if (open) params.set(FEATURE_GUIDE_QUERY, "1");
+  else params.delete(FEATURE_GUIDE_QUERY);
+  const query = params.toString();
+  return query ? `${pathname}?${query}` : pathname;
+}
+
 export interface FeatureHighlight {
   key: string;
   icon: LucideIcon;
