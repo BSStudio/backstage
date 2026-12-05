@@ -7,3 +7,8 @@ export function absoluteAppUrl(path: string): string {
   }
   return new URL(path, origin).toString();
 }
+
+// The bare origin: a letter puts this in a sentence, where a trailing slash reads as a typo.
+export function appOrigin(): string {
+  return new URL(absoluteAppUrl("/")).origin;
+}

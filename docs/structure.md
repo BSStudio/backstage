@@ -11,7 +11,7 @@
 - `lib/cloudflare/` — `client.ts` (config, the bearer transport, the `success: false` envelope), `kv.ts` (the short-link projection) and `analytics.ts` (the click read). Shaped like `lib/authentik/` rather than `lib/website/` because it is a path-templated REST surface with several verbs — see [Cloudflare](integrations.md#cloudflare-short-links)
 - `lib/google/` — the Google clients sharing one signer: `client.ts` (token minting + transport, `googleFetch` for an absolute URL, `googleRequest` for a Cloud Identity path), `groups.ts` (membership operations), `calendar.ts` (the studio calendar read)
 - `lib/email/` — the letters the app sends: `smtp.ts` (the relay client), `components.tsx` (the document shell, the inline-styled primitives every letter is built from, and `renderEmail`, which generates the text part from the HTML), `previews.ts` (the variants of a letter `pnpm email:preview` renders), `links.ts` (the studio's own addresses) and `welcome.tsx`. Preact, not React — see [Architectural decisions](decisions.md)
-- `lib/sync/` — `executor.ts` + per-target `authentik/{operations,orchestrators,attributes,group-mapping}.ts`, `google/{operations,orchestrators}.ts`, `website/{operations,orchestrators,payload}.ts` and `active-directory/{attributes,operations,orchestrators}.ts`
+- `lib/sync/` — `executor.ts` + per-target `authentik/{operations,orchestrators,attributes,group-mapping}.ts`, `google/{operations,orchestrators}.ts`, `website/{operations,orchestrators,payload}.ts`, `active-directory/{attributes,operations,orchestrators}.ts` and `email/{operations,orchestrators,payload}.ts`
 - `lib/storage/` + `lib/avatar-storage.ts` — avatar storage facade and local/S3 backends
 - `lib/http.ts` — the timeout every outgoing request carries, and what a rejection that never became an HTTP answer says
 - `lib/errors.ts` — typed error hierarchy + `mapServiceError`
@@ -68,6 +68,7 @@
 1. A renderer in `lib/email/<name>.tsx`: an input interface, a component composed from the primitives in `components.tsx`, and `renderEmail({ subject, document })`. The file opens with `/** @jsxImportSource preact */` — see [Architectural decisions](decisions.md) for why it is not React
 2. Anything the studio's own addresses answer belongs in `links.ts`, not in the letter
 3. An `EmailPreviews` next to the renderer, with an axis for every input that shows or hides part of the letter, registered in `TEMPLATES` (`scripts/email-preview.tsx`) — otherwise a variant reaches a member before anyone has looked at it
+4. Sending it is a `SyncOperation` value plus a handler and an orchestrator under `lib/sync/email/` — see *Add a sync operation*
 
 **Add an API route** — keep it a thin adapter: `requireAuth()` or `requirePermission(<predicate>)` from `lib/session.ts`, `toActor(session)` for the service call, `syncJson(body, syncErrors)` for the answer — or `syncJsonResource(key, resource, syncErrors)` when the body is the resource itself — and `mapServiceError` around failures. No business logic, and no role list of its own — the predicate comes from `lib/permissions.ts` and the service guards itself regardless.
 

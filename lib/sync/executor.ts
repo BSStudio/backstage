@@ -7,6 +7,7 @@ import { Prisma } from "@/app/generated/prisma/client";
 import { captureSyncJobFailure } from "@/lib/observability/capture";
 import { activeDirectoryHandlers } from "./active-directory/operations";
 import { authentikHandlers } from "./authentik/operations";
+import { emailHandlers } from "./email/operations";
 import { googleGroupHandlers } from "./google/operations";
 import { websiteHandlers } from "./website/operations";
 
@@ -26,6 +27,7 @@ const HANDLERS_BY_TARGET: Record<SyncTarget, OperationHandlers> = {
   WEBSITE: websiteHandlers,
   GOOGLE_GROUP: googleGroupHandlers,
   ACTIVE_DIRECTORY: activeDirectoryHandlers,
+  EMAIL: emailHandlers,
 };
 
 export type SyncResult =
