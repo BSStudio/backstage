@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  CircleQuestionMark,
   ExternalLink,
   FolderSync,
   Home,
@@ -30,6 +31,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
+import { FEATURE_GUIDE_QUERY } from "@/lib/features";
 import { NAV_LABELS } from "@/lib/nav-labels";
 import { canViewAdminArea } from "@/lib/permissions";
 import { releaseLink } from "@/lib/release-link";
@@ -194,6 +196,16 @@ export function AppSidebar({ role }: { role: UserRole }) {
         )}
       </SidebarContent>
       <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild tooltip="Mit tud a Backstage?">
+              <Link href={`?${FEATURE_GUIDE_QUERY}=1`}>
+                <CircleQuestionMark />
+                <span>Mit tud a Backstage?</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
         <a
           href={release.url}
           target="_blank"
