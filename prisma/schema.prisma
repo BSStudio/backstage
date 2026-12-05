@@ -37,6 +37,7 @@ enum SyncOperation {
   REMOVE_FROM_GROUP
   SYNC_MEMBER
   SEND_WELCOME_EMAIL
+  SEND_DATA_REVIEW_EMAIL
 }
 
 enum SyncJobStatus {
@@ -70,6 +71,8 @@ enum AuditAction {
   SHORT_LINK_UPDATED
   SHORT_LINK_DELETED
   SHORT_LINK_FULL_SYNC
+  DATA_REVIEW_STARTED
+  DATA_VALIDATED
 }
 
 enum GoogleGroupMatchStatus {
@@ -123,6 +126,9 @@ model Member {
   // Soft delete / archive
   archived            Boolean               @default(false)
   archivedAt          DateTime?
+
+  // Set only by the member confirming their own data, never by an edit
+  dataValidatedAt     DateTime?
 
   createdAt           DateTime              @default(now())
   updatedAt           DateTime              @updatedAt

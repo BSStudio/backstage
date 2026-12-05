@@ -47,4 +47,5 @@ export const SYNC_OPERATION_LABELS: Record<SyncOperation, string> = {
   REMOVE_FROM_GROUP: "Csoportból törlés",
   SYNC_MEMBER: "Tag szinkronizálás",
   SEND_WELCOME_EMAIL: "Üdvözlőlevél",
+  SEND_DATA_REVIEW_EMAIL: "Adategyeztető levél",
 };
