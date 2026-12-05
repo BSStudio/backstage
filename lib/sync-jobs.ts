@@ -6,6 +6,7 @@ import type {
 
 export const NO_AUTHENTIK_ACCOUNT_REASON = "Nincs Authentik-fiók";
 export const NOT_CONFIGURED_REASON = "Nincs beállítva";
+export const WELCOME_EMAIL_DECLINED_REASON = "Hozzáadáskor kikapcsolva";
 
 export const SYNC_STATUS_LABELS: Record<SyncJobStatus, string> = {
   PENDING: "Függőben",
@@ -34,6 +35,7 @@ export const SYNC_TARGET_LABELS: Record<SyncTarget, string> = {
   WEBSITE: "Honlap",
   GOOGLE_GROUP: "Google Group",
   ACTIVE_DIRECTORY: "Active Directory",
+  EMAIL: "E-mail",
 };
 
 export const SYNC_OPERATION_LABELS: Record<SyncOperation, string> = {
@@ -44,4 +46,5 @@ export const SYNC_OPERATION_LABELS: Record<SyncOperation, string> = {
   ADD_TO_GROUP: "Csoporthoz adás",
   REMOVE_FROM_GROUP: "Csoportból törlés",
   SYNC_MEMBER: "Tag szinkronizálás",
+  SEND_WELCOME_EMAIL: "Üdvözlőlevél",
 };

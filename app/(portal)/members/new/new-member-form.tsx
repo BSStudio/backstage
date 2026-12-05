@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -11,12 +12,15 @@ import { Card, CardContent } from "@/components/ui/card";
 import { createMemberAction } from "@/lib/actions/members";
 import { NewMemberFormSchema } from "@/lib/services/member-schemas";
 import { toastSync } from "@/lib/toast";
+import type { WelcomeEmailOutcome } from "@/types";
 
 type CreatedMember = {
   id: string;
   firstName: string;
   lastName: string;
+  email: string;
   username: string;
+  welcomeEmail: WelcomeEmailOutcome;
 };
 
 const EMPTY_MEMBER = {
@@ -28,9 +32,14 @@ const EMPTY_MEMBER = {
   university: "",
   major: "",
   dormRoom: "",
+  sendWelcomeEmail: true,
 };
 
-export function NewMemberForm() {
+export function NewMemberForm({
+  emailConfigured,
+}: {
+  emailConfigured: boolean;
+}) {
   const router = useRouter();
   const [created, setCreated] = useState<CreatedMember | null>(null);
 
@@ -144,6 +153,13 @@ export function NewMemberForm() {
                 <field.TextField label="Szobaszám" placeholder="SCH 1308" />
               )}
             </form.AppField>
+            {emailConfigured && (
+              <form.AppField name="sendWelcomeEmail">
+                {(field) => (
+                  <field.CheckboxField label="Üdvözlőlevél küldése" />
+                )}
+              </form.AppField>
+            )}
 
             <div className="flex gap-2 pt-2">
               <form.AppForm>
@@ -190,8 +206,14 @@ function SuccessStep({
         <CardContent className="flex flex-col gap-3 px-4">
           <CopyField label="Felhasználónév" value={created.username} />
           <p className="text-sm text-muted-foreground">
-            Ezzel a névvel tud belépni. A köszöntő e-mailt kézzel küldjük, és a
-            felhasználónév máshol nem jelenik meg — érdemes most kimásolni.
+            Ezzel a névvel tud belépni. A felhasználónév máshol nem jelenik meg
+            — érdemes most kimásolni.
+          </p>
+          <p className="text-sm text-muted-foreground">
+            <WelcomeEmailLine
+              outcome={created.welcomeEmail}
+              email={created.email}
+            />
           </p>
         </CardContent>
       </Card>
@@ -209,4 +231,29 @@ function SuccessStep({
       </div>
     </div>
   );
+}
+
+function WelcomeEmailLine({
+  outcome,
+  email,
+}: {
+  outcome: WelcomeEmailOutcome;
+  email: string;
+}) {
+  switch (outcome) {
+    case "sent":
+      return <>Az üdvözlőlevelet elküldtük a {email} címre.</>;
+    case "skipped":
+      return <>Nem küldtünk üdvözlőlevelet — küldd el kézzel.</>;
+    case "failed":
+      return (
+        <>
+          Az üdvözlőlevél nem ment ki. A hiba a{" "}
+          <Link href="/admin/sync-jobs" className="underline">
+            Szinkronizáció
+          </Link>{" "}
+          oldalon látszik; a javítása után egy admin újra tudja küldeni.
+        </>
+      );
+  }
 }

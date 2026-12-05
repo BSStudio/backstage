@@ -6,6 +6,7 @@ import prisma from "../lib/prisma";
 import {
   NO_AUTHENTIK_ACCOUNT_REASON,
   NOT_CONFIGURED_REASON,
+  WELCOME_EMAIL_DECLINED_REASON,
 } from "../lib/sync-jobs";
 import {
   currentSemester,
@@ -477,6 +478,57 @@ function buildSyncJobs(
     ...buildFailedSyncJobs(devUser),
     ...buildSkippedSyncJobs(members, devUser),
     ...buildUnconfiguredSyncJobs(devUser),
+    ...buildWelcomeEmailJobs(members, devUser),
+  ];
+}
+
+// One delivered letter and both skip reasons. Your row gets the delivery, as the only member
+// Backstage could have created; the skips stand on two candidates, where no call was made.
+function buildWelcomeEmailJobs(
+  members: BuiltMember[],
+  devUser: DevUser,
+): Prisma.SyncJobCreateManyInput[] {
+  const letter = (
+    { row, joinedAt }: BuiltMember,
+    outcome: Pick<
+      Prisma.SyncJobCreateManyInput,
+      "status" | "attempts" | "result"
+    >,
+  ): Prisma.SyncJobCreateManyInput => ({
+    target: "EMAIL",
+    operation: "SEND_WELCOME_EMAIL",
+    memberId: row.id,
+    payload: { username: deriveUsername(row.firstName, row.lastName) },
+    ...outcome,
+    createdAt: joinedAt,
+    updatedAt: joinedAt,
+  });
+
+  const devMember = members.find((m) => m.row.id === devUser.id);
+  const [unconfigured, declined] = members.filter(
+    (m) =>
+      m.row.id !== devUser.id &&
+      !m.archivedAt &&
+      m.row.status === "MEMBER_CANDIDATE_CANDIDATE",
+  );
+  if (!devMember || !unconfigured || !declined) {
+    throw new Error("The seed roster lacks the members the letter jobs need");
+  }
+
+  return [
+    letter(devMember, {
+      status: "SUCCESS",
+      attempts: 1,
+      result: { messageId: "<seed@backstage>", response: "250 2.0.0 OK" },
+    }),
+    letter(unconfigured, {
+      status: "SKIPPED",
+      result: { reason: NOT_CONFIGURED_REASON },
+    }),
+    letter(declined, {
+      status: "SKIPPED",
+      result: { reason: WELCOME_EMAIL_DECLINED_REASON },
+    }),
   ];
 }
 

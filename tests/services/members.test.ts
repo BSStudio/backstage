@@ -16,6 +16,7 @@ const {
   mockOrchestrateCreateActiveDirectoryUser,
   mockOrchestrateSyncActiveDirectoryUser,
   mockBuildAuthentikAttributes,
+  mockSendEmail,
 } = vi.hoisted(() => ({
   mockCreateAuthentikUser: vi.fn(),
   mockOrchestrateDeactivate: vi.fn(),
@@ -47,6 +48,7 @@ const {
       return attrs;
     },
   ),
+  mockSendEmail: vi.fn(),
 }));
 
 vi.mock("@/lib/sync/authentik/orchestrators", () => ({
@@ -73,6 +75,11 @@ vi.mock("@/lib/sync/active-directory/orchestrators", () => ({
   orchestrateSyncActiveDirectoryUser: mockOrchestrateSyncActiveDirectoryUser,
 }));
 
+vi.mock("@/lib/email/smtp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email/smtp")>()),
+  sendEmail: mockSendEmail,
+}));
+
 vi.mock("@/lib/sync/google/orchestrators", () => ({
   orchestrateAddToGoogleGroup: mockOrchestrateAddToGoogleGroup,
   orchestrateRemoveFromGoogleGroup: mockOrchestrateRemoveFromGoogleGroup,
@@ -97,6 +104,7 @@ import {
   updateMember,
   uploadMemberAvatar,
 } from "@/lib/services/members";
+import { WELCOME_EMAIL_DECLINED_REASON } from "@/lib/sync-jobs";
 import { localMemberId } from "@/types";
 import { stubActiveDirectoryEnv } from "../helpers";
 import { getTestPrisma } from "../setup";
@@ -334,7 +342,7 @@ describe("createMember", () => {
 
     // SyncJob recorded as SUCCESS
     const syncJobs = await prisma.syncJob.findMany({
-      where: { memberId: member.id },
+      where: { memberId: member.id, target: "AUTHENTIK" },
     });
     expect(syncJobs).toHaveLength(1);
     expect(syncJobs[0]).toMatchObject({
@@ -660,6 +668,122 @@ describe("createMember", () => {
 
     expect(syncErrors).toEqual(["Google API error: Permission denied"]);
     expect(member.id).toMatch(/^authentik-uuid-/);
+  });
+
+  describe("welcome letter", () => {
+    const INPUT = {
+      firstName: "New",
+      lastName: "Member",
+      email: "new@test.com",
+      mobile: "+36301234567",
+    };
+
+    function emailJob(memberId: string) {
+      return getTestPrisma().syncJob.findFirst({
+        where: { memberId, target: "EMAIL" },
+      });
+    }
+
+    beforeEach(() => {
+      vi.stubEnv("SMTP_HOST", "smtp.example.hu");
+      vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+      vi.stubEnv("APP_URL", "https://backstage.example.hu");
+      vi.stubEnv("AUTHENTIK_URL", "https://login.example.hu");
+      mockSendEmail.mockResolvedValue({
+        messageId: "<abc@example.hu>",
+        response: "250 2.0.0 OK",
+      });
+    });
+
+    it("sends the welcome letter by default", async () => {
+      const { welcomeEmail } = await createMember(
+        getTestPrisma(),
+        INPUT,
+        ACTOR,
+      );
+
+      expect(welcomeEmail).toBe("sent");
+      expect(mockSendEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ to: "new@test.com" }),
+      );
+    });
+
+    it("records a declined letter as skipped", async () => {
+      const { member, welcomeEmail } = await createMember(
+        getTestPrisma(),
+        { ...INPUT, sendWelcomeEmail: false },
+        ACTOR,
+      );
+
+      expect(welcomeEmail).toBe("skipped");
+      expect(await emailJob(member.id)).toMatchObject({
+        status: "SKIPPED",
+        result: { reason: WELCOME_EMAIL_DECLINED_REASON },
+      });
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it("rejects a sendWelcomeEmail that is not a boolean", async () => {
+      await expect(
+        createMember(
+          getTestPrisma(),
+          { ...INPUT, sendWelcomeEmail: "false" },
+          ACTOR,
+        ),
+      ).rejects.toThrow(ValidationError);
+      expect(mockCreateAuthentikUser).not.toHaveBeenCalled();
+    });
+
+    it("keeps the choice out of the member's audit snapshot", async () => {
+      const { member } = await createMember(
+        getTestPrisma(),
+        { ...INPUT, sendWelcomeEmail: false },
+        ACTOR,
+      );
+
+      const audit = await getTestPrisma().auditLog.findFirstOrThrow({
+        where: { targetId: member.id },
+      });
+      expect(audit.diff).toEqual({
+        created: expect.not.objectContaining({ sendWelcomeEmail: false }),
+      });
+    });
+
+    it("holds the letter when the Active Directory create fails", async () => {
+      stubActiveDirectoryEnv();
+      mockOrchestrateCreateActiveDirectoryUser.mockImplementation(
+        async (prisma, memberId: string) => {
+          // Lands after a letter running alongside would have checked, so only running the
+          // letter afterwards keeps it held.
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          await prisma.syncJob.create({
+            data: {
+              target: "ACTIVE_DIRECTORY",
+              operation: "CREATE_USER",
+              memberId,
+              payload: {},
+              status: "FAILED",
+              result: { error: "Active Directory error: unwilling" },
+            },
+          });
+          return { success: false, error: "Active Directory error: unwilling" };
+        },
+      );
+
+      const { member, welcomeEmail, syncErrors } = await createMember(
+        getTestPrisma(),
+        INPUT,
+        ACTOR,
+      );
+
+      expect(welcomeEmail).toBe("failed");
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      expect(syncErrors).toEqual([
+        "Active Directory error: unwilling",
+        expect.stringContaining("Authentik and Active Directory"),
+      ]);
+      expect(await emailJob(member.id)).toMatchObject({ status: "FAILED" });
+    });
   });
 });
 

@@ -53,6 +53,7 @@ export const CreateMemberSchema = z.object({
   university: z.string().trim().optional(),
   major: z.string().trim().optional(),
   dormRoom: z.string().trim().optional(),
+  sendWelcomeEmail: z.boolean().default(true),
 });
 
 export const UpdateMemberSchema = z.object({

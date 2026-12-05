@@ -33,6 +33,10 @@ import {
   orchestrateStatusChange,
   orchestrateUpdateAttributes,
 } from "@/lib/sync/authentik/orchestrators";
+import {
+  orchestrateSendWelcomeEmail,
+  welcomeEmailOutcome,
+} from "@/lib/sync/email/orchestrators";
 import { collectSyncErrors, type SyncResult } from "@/lib/sync/executor";
 import {
   orchestrateAddToAlumniGroup,
@@ -147,7 +151,7 @@ export async function createMember(
   const parsed = CreateMemberSchema.safeParse(input);
   if (!parsed.success) throw new ValidationError(z.treeifyError(parsed.error));
 
-  const data = parsed.data;
+  const { sendWelcomeEmail, ...data } = parsed.data;
   const status: MembershipStatus = "MEMBER_CANDIDATE_CANDIDATE";
 
   await ensureEmailIsFree(prisma, data.email);
@@ -226,10 +230,19 @@ export async function createMember(
       : []),
   ]);
 
+  // After the account jobs rather than alongside them: the letter refuses while any is unfinished.
+  const welcomeEmail = await orchestrateSendWelcomeEmail(
+    prisma,
+    member.id,
+    authentikUser.username,
+    sendWelcomeEmail,
+  );
+
   return {
     member,
     username: authentikUser.username,
-    syncErrors: collectSyncErrors(results),
+    welcomeEmail: welcomeEmailOutcome(welcomeEmail),
+    syncErrors: collectSyncErrors([...results, welcomeEmail]),
   };
 }
 
