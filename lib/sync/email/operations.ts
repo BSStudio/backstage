@@ -1,3 +1,4 @@
+import type { PrismaClient } from "@/app/generated/prisma/client";
 import { sendEmail } from "@/lib/email/smtp";
 import { renderWelcomeEmail } from "@/lib/email/welcome";
 import type { OperationHandlers } from "../executor";
@@ -6,7 +7,7 @@ import { buildWelcomeEmail } from "./payload";
 // Read here rather than carried in the payload, so a retry goes to the address the row holds
 // now. The username is the exception: nothing stores it, so the payload is its only source.
 export const emailHandlers: OperationHandlers = {
-  SEND_WELCOME_EMAIL: async (payload, memberId, prisma) => {
+  SEND_WELCOME_EMAIL: async (payload, memberId, prisma, jobId) => {
     const member = await prisma.member.findUnique({
       where: { id: memberId },
       select: { firstName: true, email: true, archived: true },
@@ -14,7 +15,6 @@ export const emailHandlers: OperationHandlers = {
     /* v8 ignore next -- defense in depth; SyncJob.memberId is a required FK */
     if (!member) throw new Error(`Member not found: ${memberId}`);
 
-    // Welcoming somebody who has since been let go is worse than a visible failed job.
     if (member.archived) {
       throw new Error("Member is archived; no welcome email is sent");
     }
@@ -25,12 +25,17 @@ export const emailHandlers: OperationHandlers = {
     }
 
     // The letter sends the member to set a password, which Authentik refuses while their DN
-    // names no AD entry.
+    // names no AD entry. Rows newer than the letter's own come from later edits.
+    const letter = await prisma.syncJob.findUniqueOrThrow({
+      where: { id: jobId },
+      select: { createdAt: true },
+    });
     const unfinished = await prisma.syncJob.count({
       where: {
         memberId,
         target: { in: ["AUTHENTIK", "ACTIVE_DIRECTORY"] },
         status: { notIn: ["SUCCESS", "SKIPPED"] },
+        createdAt: { lte: letter.createdAt },
       },
     });
     if (unfinished > 0) {
@@ -40,9 +45,32 @@ export const emailHandlers: OperationHandlers = {
     }
 
     const { subject, html, text } = renderWelcomeEmail(
-      buildWelcomeEmail(member, username),
+      buildWelcomeEmail(
+        member,
+        username,
+        await joinedMailingList(prisma, memberId),
+      ),
     );
 
     return sendEmail({ to: member.email, subject, html, text });
   },
 };
+
+async function joinedMailingList(
+  prisma: PrismaClient,
+  memberId: string,
+): Promise<string | null> {
+  const address = process.env.GOOGLE_GROUP_EMAIL;
+  if (!address) return null;
+
+  const joined = await prisma.syncJob.count({
+    where: {
+      memberId,
+      target: "GOOGLE_GROUP",
+      operation: "ADD_TO_GROUP",
+      status: "SUCCESS",
+      payload: { path: ["groupEmail"], equals: address },
+    },
+  });
+  return joined > 0 ? address : null;
+}

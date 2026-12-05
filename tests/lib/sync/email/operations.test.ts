@@ -18,6 +18,7 @@ import { buildWelcomeEmail } from "@/lib/sync/email/payload";
 
 const MEMBER_ID = "authentik-uuid-1";
 const OTHER_MEMBER_ID = "authentik-uuid-2";
+const LIST = "bss@simonyi.bme.hu";
 
 async function seedMember(
   id = MEMBER_ID,
@@ -41,22 +42,46 @@ async function createJob(job: {
   operation: SyncOperation;
   status: SyncJobStatus;
   memberId?: string;
+  payload?: object;
+  createdAt?: Date;
 }) {
-  const { memberId = MEMBER_ID, ...rest } = job;
+  const { memberId = MEMBER_ID, payload = {}, ...rest } = job;
   return getTestPrisma().syncJob.create({
-    data: { ...rest, memberId, payload: {} },
+    data: { ...rest, memberId, payload },
   });
 }
 
-async function run(payload: object = { username: "jkovacs" }) {
+function joinMailingList(status: SyncJobStatus, groupEmail = LIST) {
+  return createJob({
+    target: "GOOGLE_GROUP",
+    operation: "ADD_TO_GROUP",
+    status,
+    payload: { email: `${MEMBER_ID}@bsstudio.hu`, groupEmail },
+  });
+}
+
+function createLetterJob(payload: object = { username: "jkovacs" }) {
+  return createJob({
+    target: "EMAIL",
+    operation: "SEND_WELCOME_EMAIL",
+    status: "PENDING",
+    payload,
+  });
+}
+
+async function run(
+  payload: object = { username: "jkovacs" },
+  letter?: { id: string },
+) {
   const { emailHandlers } = await import("@/lib/sync/email/operations");
   const handler = emailHandlers.SEND_WELCOME_EMAIL;
   if (!handler) throw new Error("SEND_WELCOME_EMAIL is not registered");
+  const { id } = letter ?? (await createLetterJob(payload));
   return handler(
     payload as Record<string, unknown>,
     MEMBER_ID,
     getTestPrisma(),
-    "job-1",
+    id,
   );
 }
 
@@ -75,7 +100,7 @@ beforeEach(() => {
   });
   vi.stubEnv("APP_URL", "https://backstage.bsstudio.hu");
   vi.stubEnv("AUTHENTIK_URL", "https://login.bsstudio.hu/");
-  vi.stubEnv("GOOGLE_GROUP_EMAIL", "bss@simonyi.bme.hu");
+  vi.stubEnv("GOOGLE_GROUP_EMAIL", LIST);
 });
 
 afterEach(() => {
@@ -105,11 +130,41 @@ describe("SEND_WELCOME_EMAIL", () => {
     const { html } = sentEmail();
     expect(html).toContain('href="https://login.bsstudio.hu"');
     expect(html).toContain('href="https://backstage.bsstudio.hu"');
-    expect(html).toContain("bss@simonyi.bme.hu");
+  });
+
+  it("names the mailing list once the member's join to it succeeded", async () => {
+    await seedMember();
+    await joinMailingList("SUCCESS");
+
+    await run();
+
+    expect(sentEmail().html).toContain(`href="mailto:${LIST}"`);
+  });
+
+  it.each([["FAILED"], ["SKIPPED"]] as const)(
+    "leaves the mailing list out when the join is %s",
+    async (status) => {
+      await seedMember();
+      await joinMailingList(status);
+
+      await run();
+
+      expect(sentEmail().html).not.toContain("levelezőlista");
+    },
+  );
+
+  it("does not count a join to another list", async () => {
+    await seedMember();
+    await joinMailingList("SUCCESS", "alumni@simonyi.bme.hu");
+
+    await run();
+
+    expect(sentEmail().html).not.toContain("levelezőlista");
   });
 
   it("leaves the mailing list out when the deployment has none", async () => {
     await seedMember();
+    await joinMailingList("SUCCESS");
     vi.stubEnv("GOOGLE_GROUP_EMAIL", "");
 
     await run();
@@ -188,6 +243,22 @@ describe("SEND_WELCOME_EMAIL", () => {
       expect(mockSendEmail).toHaveBeenCalledTimes(1);
     });
 
+    // A retry long after creation: a later edit's failure says nothing about the account.
+    it("is not blocked by a job created after the letter", async () => {
+      await seedMember();
+      const letter = await createLetterJob();
+      await createJob({
+        target: "AUTHENTIK",
+        operation: "UPDATE_USER",
+        status: "FAILED",
+        createdAt: new Date(letter.createdAt.getTime() + 60_000),
+      });
+
+      await run(undefined, letter);
+
+      expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+
     it("is not blocked by a SKIPPED Active Directory job", async () => {
       await seedMember();
       await createJob({
@@ -226,13 +297,15 @@ describe("SEND_WELCOME_EMAIL", () => {
 describe("buildWelcomeEmail", () => {
   it("offers the workstation line only with Active Directory configured", () => {
     expect(
-      buildWelcomeEmail({ firstName: "János" }, "jkovacs").workstationLogin,
+      buildWelcomeEmail({ firstName: "János" }, "jkovacs", null)
+        .workstationLogin,
     ).toBe(false);
 
     stubActiveDirectoryEnv();
 
     expect(
-      buildWelcomeEmail({ firstName: "János" }, "jkovacs").workstationLogin,
+      buildWelcomeEmail({ firstName: "János" }, "jkovacs", null)
+        .workstationLogin,
     ).toBe(true);
   });
 });

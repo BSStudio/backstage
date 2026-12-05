@@ -18,14 +18,14 @@ function authentikUrl(): string {
 export function buildWelcomeEmail(
   member: WelcomeEmailSource,
   username: string,
+  mailingListAddress: string | null,
 ): WelcomeEmailInput {
   return {
     firstName: member.firstName,
     username,
     portalUrl: appOrigin(),
     loginUrl: authentikUrl(),
-    // The letter claims a list membership only where there is a list to join.
-    mailingListAddress: process.env.GOOGLE_GROUP_EMAIL || null,
+    mailingListAddress,
     workstationLogin: isActiveDirectoryConfigured(),
   };
 }

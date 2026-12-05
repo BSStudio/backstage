@@ -7,8 +7,6 @@ import {
 import type { WelcomeEmailOutcome } from "@/types";
 import { runSyncJob, type SyncResult } from "../executor";
 
-// Skipped rather than failed, and the row still written, so the member's history says why no
-// letter went out.
 export async function orchestrateSendWelcomeEmail(
   prisma: PrismaClient,
   memberId: string,

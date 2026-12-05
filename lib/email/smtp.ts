@@ -60,8 +60,6 @@ export async function sendEmail(
 ): Promise<EmailSendResult> {
   const { host, port, from, auth, contact } = getConfig();
 
-  // One connection per message: a pool would hold a socket open between letters, and the
-  // studio sends a handful a semester.
   const transport = createTransport({
     host,
     port,
