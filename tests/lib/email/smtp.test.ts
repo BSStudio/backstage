@@ -193,6 +193,12 @@ describe("sendEmail", () => {
     });
   });
 
+  it("compares the mailbox address when the recipient carries a display name", async () => {
+    await expect(
+      sendEmail({ ...EMAIL, to: `Kovács János <${EMAIL.to}>` }),
+    ).resolves.toMatchObject({ messageId: "<abc@bsstudio.hu>" });
+  });
+
   it.each([
     ["a delivered message", () => mockSendMail.mockResolvedValue(accepted())],
     ["a failed one", () => mockSendMail.mockRejectedValue(new Error("nope"))],

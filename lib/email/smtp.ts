@@ -1,4 +1,5 @@
 import { createTransport } from "nodemailer";
+import addressparser from "nodemailer/lib/addressparser";
 import { EXTERNAL_REQUEST_TIMEOUT_MS } from "@/lib/http";
 
 // 465 wraps the session in TLS from the first byte; everything else negotiates STARTTLS.
@@ -78,8 +79,10 @@ export async function sendEmail(
       });
 
     // The Cc can be accepted while the member's own address is refused.
-    const recipient = email.to.toLowerCase();
-    if (!info.accepted.some((entry) => addressOf(entry) === recipient)) {
+    const recipients = new Set(
+      addressparser(email.to, { flatten: true }).map(addressOf),
+    );
+    if (!info.accepted.some((entry) => recipients.has(addressOf(entry)))) {
       throw new EmailError(`The relay refused ${email.to}`);
     }
 

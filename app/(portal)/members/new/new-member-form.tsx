@@ -248,11 +248,11 @@ function WelcomeEmailLine({
     case "failed":
       return (
         <>
-          Az üdvözlőlevél nem ment ki. A szinkronizációs hiba javítása után a{" "}
+          Az üdvözlőlevél nem ment ki. A hiba a{" "}
           <Link href="/admin/sync-jobs" className="underline">
             Szinkronizáció
           </Link>{" "}
-          oldalon újraküldhető.
+          oldalon látszik; a javítása után egy admin újra tudja küldeni.
         </>
       );
   }

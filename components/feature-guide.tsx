@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +23,8 @@ export function FeatureGuide(context: FeatureContext) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const open = searchParams.get(FEATURE_GUIDE_QUERY) === "1";
+  // Opened by a link rather than a DialogTrigger, so Radix has nothing to hand focus back to.
+  const opener = useRef<HTMLElement | null>(null);
 
   return (
     <Dialog
@@ -34,7 +37,21 @@ export function FeatureGuide(context: FeatureContext) {
         }
       }}
     >
-      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+      <DialogContent
+        className="max-h-[85vh] overflow-y-auto sm:max-w-lg"
+        onOpenAutoFocus={() => {
+          opener.current =
+            document.activeElement instanceof HTMLElement
+              ? document.activeElement
+              : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          if (opener.current?.isConnected) {
+            event.preventDefault();
+            opener.current.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>Mit tud a Backstage?</DialogTitle>
           <DialogDescription>
