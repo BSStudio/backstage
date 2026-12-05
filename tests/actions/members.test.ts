@@ -100,13 +100,14 @@ describe("createMemberAction", () => {
     mockCreateMember.mockResolvedValue({
       member: { id: "new-id" },
       username: "jkovacs",
+      welcomeEmail: "sent",
       syncErrors: [],
     });
     const { createMemberAction } = await import("@/lib/actions/members");
     const result = await createMemberAction({ firstName: "A" });
     expect(result).toEqual({
       success: true,
-      data: { id: "new-id", username: "jkovacs" },
+      data: { id: "new-id", username: "jkovacs", welcomeEmail: "sent" },
       syncErrors: [],
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/members");

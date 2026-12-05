@@ -28,6 +28,7 @@ const EMPTY_MEMBER = {
   university: "",
   major: "",
   dormRoom: "",
+  sendWelcomeEmail: true,
 };
 
 export function NewMemberForm() {

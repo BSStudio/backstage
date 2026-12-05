@@ -74,6 +74,8 @@ export const APP_LINK_ICON_NAMES = [
 
 export type AppLinkIconName = (typeof APP_LINK_ICON_NAMES)[number];
 
+export type WelcomeEmailOutcome = "sent" | "skipped" | "failed";
+
 // ─── Display labels ───────────────────────────────────────────────────────────
 
 export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
