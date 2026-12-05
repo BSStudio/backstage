@@ -96,6 +96,13 @@ describe("renderWelcomeEmail", () => {
     expect(text).not.toContain("forms.gle");
   });
 
+  it("keeps the space after the shared drive's folder name", () => {
+    const { html, text } = render();
+
+    expect(html).toContain("Megosztott meghajtók”</i> menüpontja");
+    expect(text).toContain("Megosztott meghajtók” menüpontja");
+  });
+
   it("claims no registration on the website", () => {
     expect(render().text).not.toContain("BSS webre");
   });

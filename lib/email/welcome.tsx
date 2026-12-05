@@ -146,7 +146,7 @@ function WelcomeEmail({
         <Section title="📅 Naptár és Google Drive">
           Minden eseményt, produkciót és foglalást a közös naptárban találsz — a
           Backstage kezdőlapja is ezt mutatja. Az archivált nyerseket és
-          projekteket a Google Team Drive <i>„Megosztott meghajtók”</i>
+          projekteket a Google Team Drive <i>„Megosztott meghajtók”</i>{" "}
           menüpontja alatt éred el.
         </Section>
 
