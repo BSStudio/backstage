@@ -14,7 +14,7 @@ The architecture is documented in [docs/](docs/), one file per topic, describing
 - [data-model.md](docs/data-model.md) — the Prisma models, membership status, the semester format, dates and the studio time zone.
 - [auth.md](docs/auth.md) — login, roles and permissions, machine-to-machine and CardDAV access.
 - [api.md](docs/api.md) — the REST routes.
-- [integrations.md](docs/integrations.md) — Authentik, the website, Google Workspace and Active Directory, the sync jobs that write to them, and Google Group reconciliation.
+- [integrations.md](docs/integrations.md) — Authentik, the website, Google Workspace, Active Directory and outgoing mail, the sync jobs that write to them, and Google Group reconciliation.
 - [observability.md](docs/observability.md) — Sentry, PII scrubbing, release tagging and structured logs.
 - [releases.md](docs/releases.md) — the image, migrations, build args, workflows, Renovate and the GitHub-side settings.
 - [testing.md](docs/testing.md) — the test setup and what coverage includes.

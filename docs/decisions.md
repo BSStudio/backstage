@@ -166,4 +166,6 @@ A refresh re-runs the whole route, so the dashboard pays for its other widgets t
 
 **The Worker answers 302, never 301.** A browser caches a 301 indefinitely, so retargeting a slug would leave everyone who followed the old one going to the old target forever — on a link whose whole point is that it can be repointed after the poster is printed.
 
+**Every letter copies the studio's contact address.** A leader used to send the welcome letter by hand with the leadership list in `Cc`, so leadership saw what each newcomer was told and a reply-all reached them. `SMTP_CONTACT` keeps that as one address for both `Reply-To` and `Cc`: the studio has one public point of contact and no letter wants a different one. `.env.example` ships it empty, so a developer who points a local instance at a real relay does not copy leadership on every test member.
+
 **Studio leaders history lives on the wiki.** Not an in-app page — the sidebar links to `https://wiki.bsstudio.hu/doc/studiovezetok-AdWWlRMuAI`. Edits are rare, pre-2010 entries lack contact details, and the wiki already provides editing and audit.
