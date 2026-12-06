@@ -1,11 +1,19 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AuditAction } from "@/app/generated/prisma/client";
+import type { AuditAction, Prisma } from "@/app/generated/prisma/client";
 import { getTestPrisma } from "../setup";
 
-const { mockSendEmail, mockCaptureServiceError } = vi.hoisted(() => ({
+const {
+  mockSendEmail,
+  mockCaptureServiceError,
+  mockOrchestrateUpdateAttributes,
+  mockGroup,
+} = vi.hoisted(() => ({
   mockSendEmail: vi.fn(),
   mockCaptureServiceError: vi.fn(),
+  mockOrchestrateUpdateAttributes: vi.fn(),
+  // One mock for both calls, so a test sees the order they came in.
+  mockGroup: vi.fn(),
 }));
 
 vi.mock("@/lib/email/smtp", async (importOriginal) => ({
@@ -18,11 +26,26 @@ vi.mock("@/lib/observability/capture", async (importOriginal) => ({
   captureServiceError: mockCaptureServiceError,
 }));
 
+vi.mock("@/lib/sync/authentik/orchestrators", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/lib/sync/authentik/orchestrators")
+  >()),
+  orchestrateUpdateAttributes: mockOrchestrateUpdateAttributes,
+}));
+
+vi.mock("@/lib/google/groups", () => ({
+  addGroupMember: (...args: string[]) => mockGroup("add", ...args),
+  removeGroupMember: (...args: string[]) => mockGroup("remove", ...args),
+}));
+
 import { hashEmailChangeToken } from "@/lib/email-change";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { Actor } from "@/lib/permissions";
 import {
   cancelEmailChange,
+  confirmEmailChange,
+  emailChangeMailingLists,
+  findEmailChangeByToken,
   getEmailChangeRequest,
   requestEmailChange,
 } from "@/lib/services/email-change";
@@ -31,6 +54,9 @@ const EMAIL = "kovacs.janos@bsstudio.hu";
 const NEW_EMAIL = "janos.uj@example.hu";
 const OTHER_ID = "other-member-id";
 const OTHER_EMAIL = "nagy.anna@bsstudio.hu";
+const TOKEN = "known-token";
+const MAIN_LIST = "tagok@example.hu";
+const ALUMNI_LIST = "oregek@example.hu";
 
 let member: Actor;
 
@@ -40,9 +66,17 @@ beforeEach(async () => {
     messageId: "<abc@bsstudio.hu>",
     response: "250 2.0.0 OK",
   });
+  mockOrchestrateUpdateAttributes.mockResolvedValue({
+    success: true,
+    result: null,
+  });
+  mockGroup.mockResolvedValue({});
   vi.stubEnv("APP_URL", "https://backstage.example.hu");
   vi.stubEnv("SMTP_HOST", "smtp.example.hu");
   vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+  vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_KEY", "base64-key");
+  vi.stubEnv("GOOGLE_GROUP_EMAIL", MAIN_LIST);
+  vi.stubEnv("GOOGLE_ALUMNI_GROUP_EMAIL", ALUMNI_LIST);
 
   // The rate limiter outlives a test, so each one gets a member it has not seen.
   member = { id: randomUUID(), role: "MEMBER" };
@@ -94,6 +128,41 @@ function sentToken(nth = 0): string {
   if (!token) throw new Error("The letter carries no confirmation link");
   return token;
 }
+
+function seedRequest({
+  memberId = member.id,
+  email = NEW_EMAIL,
+  expiresAt = new Date(Date.now() + 60_000),
+} = {}) {
+  return getTestPrisma().emailChangeRequest.create({
+    data: {
+      memberId,
+      email,
+      expiresAt,
+      tokenHash: hashEmailChangeToken(TOKEN),
+    },
+  });
+}
+
+function updateStoredMember(data: Prisma.MemberUpdateInput, id = member.id) {
+  return getTestPrisma().member.update({ where: { id }, data });
+}
+
+function storedMember(id = member.id) {
+  return getTestPrisma().member.findUnique({ where: { id } });
+}
+
+function confirmChange(options = {}, token = TOKEN) {
+  return confirmEmailChange(getTestPrisma(), member, token, {
+    addNewToGroup: false,
+    removeOldFromGroup: false,
+    ...options,
+  });
+}
+
+const INVALID_LINK = {
+  userMessage: "A megerősítő link érvénytelen vagy lejárt",
+};
 
 describe("requestEmailChange", () => {
   it("mails a link to the new address and stores only its hash", async () => {
@@ -334,5 +403,354 @@ describe("getEmailChangeRequest", () => {
 
   it("is null with none", async () => {
     expect(await getEmailChangeRequest(getTestPrisma(), member)).toBeNull();
+  });
+});
+
+describe("emailChangeMailingLists", () => {
+  it("is null without the Google Group configured", () => {
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_KEY", "");
+
+    expect(emailChangeMailingLists("MEMBER")).toBeNull();
+  });
+
+  it("is the main list for a member", () => {
+    expect(emailChangeMailingLists("MEMBER")).toEqual({
+      main: MAIN_LIST,
+      alumni: null,
+    });
+  });
+
+  it.each(["ACTIVE_ALUMNI", "ALUMNI"] as const)(
+    "is both lists for %s",
+    (status) => {
+      expect(emailChangeMailingLists(status)).toEqual({
+        main: MAIN_LIST,
+        alumni: ALUMNI_LIST,
+      });
+    },
+  );
+
+  it("leaves the alumni list out when none is configured", () => {
+    vi.stubEnv("GOOGLE_ALUMNI_GROUP_EMAIL", "");
+
+    expect(emailChangeMailingLists("ALUMNI")).toEqual({
+      main: MAIN_LIST,
+      alumni: null,
+    });
+  });
+});
+
+describe("findEmailChangeByToken", () => {
+  function find(token = TOKEN) {
+    return findEmailChangeByToken(getTestPrisma(), member, token);
+  }
+
+  it("returns the new and current addresses and the lists", async () => {
+    await seedRequest();
+
+    expect(await find()).toEqual({
+      email: NEW_EMAIL,
+      currentEmail: EMAIL,
+      lists: { main: MAIN_LIST, alumni: null },
+    });
+  });
+
+  it("is null for an unknown token", async () => {
+    await seedRequest();
+
+    expect(await find("unknown-token")).toBeNull();
+  });
+
+  it("is null for an expired request", async () => {
+    await seedRequest({ expiresAt: new Date(Date.now() - 1000) });
+
+    expect(await find()).toBeNull();
+  });
+
+  it("is null for another member's request", async () => {
+    await seedRequest({ memberId: OTHER_ID });
+
+    expect(await find()).toBeNull();
+  });
+});
+
+describe("confirmEmailChange", () => {
+  it("moves the address, deletes the request and audits it as the member", async () => {
+    await seedRequest();
+    await request("anna.uj@example.hu", { id: OTHER_ID, role: "MEMBER" });
+
+    const result = await confirmChange();
+
+    expect(result).toEqual({ member: await storedMember(), syncErrors: [] });
+    expect(result.member.email).toBe(NEW_EMAIL);
+    expect(await getTestPrisma().emailChangeRequest.findMany()).toMatchObject([
+      { memberId: OTHER_ID },
+    ]);
+    expect(await getTestPrisma().auditLog.findMany()).toMatchObject([
+      {
+        actorId: member.id,
+        targetId: member.id,
+        action: "MEMBER_UPDATED",
+        diff: { email: { old: EMAIL, new: NEW_EMAIL } },
+      },
+    ]);
+  });
+
+  it("confirms with the link that was mailed", async () => {
+    await request(NEW_EMAIL);
+
+    await confirmChange({}, sentToken());
+
+    expect(await storedMember()).toMatchObject({ email: NEW_EMAIL });
+  });
+
+  it("syncs name, email and attributes to Authentik", async () => {
+    await seedRequest();
+
+    await confirmChange();
+
+    expect(mockOrchestrateUpdateAttributes).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      member.id,
+      {
+        name: "János Kovács",
+        email: NEW_EMAIL,
+        attributes: { first_name: "János", last_name: "Kovács" },
+      },
+    );
+  });
+
+  it("returns a failed Authentik sync as a syncError", async () => {
+    await seedRequest();
+    mockOrchestrateUpdateAttributes.mockResolvedValue({
+      success: false,
+      error: "Authentik API error 503",
+    });
+
+    expect(await confirmChange()).toMatchObject({
+      member: { email: NEW_EMAIL },
+      syncErrors: ["Authentik API error 503"],
+    });
+  });
+
+  it("mails the old address", async () => {
+    await seedRequest();
+
+    await confirmChange();
+
+    expect(mockSendEmail).toHaveBeenCalledOnce();
+    const [letter] = mockSendEmail.mock.calls[0];
+    expect(letter).toMatchObject({
+      to: EMAIL,
+      subject: "Megváltozott az email címed 🔔",
+    });
+    expect(letter.html).toContain("Szia János");
+    expect(letter.html).toContain(NEW_EMAIL);
+  });
+
+  it("reports a notice that fails to send to Sentry only", async () => {
+    await seedRequest();
+    const failure = new Error("Email error: no route to host");
+    mockSendEmail.mockRejectedValue(failure);
+
+    expect(await confirmChange()).toMatchObject({
+      member: { email: NEW_EMAIL },
+      syncErrors: [],
+    });
+    expect(mockCaptureServiceError).toHaveBeenCalledExactlyOnceWith(failure);
+  });
+
+  it("adds the new address to a member's list", async () => {
+    await seedRequest();
+
+    await confirmChange({ addNewToGroup: true });
+
+    expect(mockGroup.mock.calls).toEqual([["add", NEW_EMAIL, MAIN_LIST]]);
+  });
+
+  it("removes the old address from a member's list", async () => {
+    await seedRequest();
+
+    await confirmChange({ removeOldFromGroup: true });
+
+    expect(mockGroup.mock.calls).toEqual([["remove", EMAIL, MAIN_LIST]]);
+  });
+
+  it("swaps an alumnus on both lists, adding before removing", async () => {
+    await updateStoredMember({ status: "ALUMNI" });
+    await seedRequest();
+
+    await confirmChange({ addNewToGroup: true, removeOldFromGroup: true });
+
+    expect(mockGroup.mock.calls).toEqual([
+      ["add", NEW_EMAIL, MAIN_LIST],
+      ["add", NEW_EMAIL, ALUMNI_LIST],
+      ["remove", EMAIL, MAIN_LIST],
+      ["remove", EMAIL, ALUMNI_LIST],
+    ]);
+  });
+
+  it("touches no list with both options off", async () => {
+    await seedRequest();
+
+    await confirmChange();
+
+    expect(await getTestPrisma().syncJob.count()).toBe(0);
+  });
+
+  it("touches no list without the Google Group configured", async () => {
+    vi.stubEnv("GOOGLE_SERVICE_ACCOUNT_KEY", "");
+    await seedRequest();
+
+    await confirmChange({ addNewToGroup: true, removeOldFromGroup: true });
+
+    expect(await getTestPrisma().syncJob.count()).toBe(0);
+  });
+
+  it("keeps the old address on the lists when the new one could not be added", async () => {
+    await seedRequest();
+    mockGroup.mockRejectedValue(new Error("Permission denied"));
+
+    const result = await confirmChange({
+      addNewToGroup: true,
+      removeOldFromGroup: true,
+    });
+
+    expect(result).toMatchObject({
+      member: { email: NEW_EMAIL },
+      syncErrors: ["Permission denied"],
+    });
+    expect(mockGroup.mock.calls).toEqual([["add", NEW_EMAIL, MAIN_LIST]]);
+  });
+
+  it("returns a failed removal as a syncError", async () => {
+    await seedRequest();
+    mockGroup.mockRejectedValue(new Error("Permission denied"));
+
+    expect(await confirmChange({ removeOldFromGroup: true })).toMatchObject({
+      member: { email: NEW_EMAIL },
+      syncErrors: ["Permission denied"],
+    });
+  });
+
+  it("refuses malformed options", async () => {
+    await seedRequest();
+
+    await expect(confirmChange({ addNewToGroup: "igen" })).rejects.toThrow(
+      ValidationError,
+    );
+    expect(await storedRequest()).not.toBeNull();
+  });
+
+  it("refuses an unknown token", async () => {
+    await seedRequest();
+
+    await expect(confirmChange({}, "unknown-token")).rejects.toMatchObject(
+      INVALID_LINK,
+    );
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("refuses another member's token and leaves the request", async () => {
+    await seedRequest({ memberId: OTHER_ID });
+
+    await expect(confirmChange()).rejects.toMatchObject(INVALID_LINK);
+
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+    expect(await storedMember(OTHER_ID)).toMatchObject({ email: OTHER_EMAIL });
+    expect(await getTestPrisma().emailChangeRequest.count()).toBe(1);
+  });
+
+  it("refuses an expired token", async () => {
+    await seedRequest({ expiresAt: new Date(Date.now() - 1000) });
+
+    await expect(confirmChange()).rejects.toMatchObject(INVALID_LINK);
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("refuses a token already used", async () => {
+    await seedRequest();
+    await confirmChange();
+
+    await expect(confirmChange()).rejects.toMatchObject(INVALID_LINK);
+    expect(await getTestPrisma().auditLog.count()).toBe(1);
+  });
+
+  it("confirms once when the button is pressed twice at the same time", async () => {
+    await seedRequest();
+
+    const results = await Promise.allSettled([
+      confirmChange(),
+      confirmChange(),
+    ]);
+
+    expect(results.map(({ status }) => status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    expect(results).toContainEqual({
+      status: "rejected",
+      reason: expect.objectContaining(INVALID_LINK),
+    });
+    expect(await getTestPrisma().auditLog.count()).toBe(1);
+    expect(mockSendEmail).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a token voided by a newer request", async () => {
+    await request(NEW_EMAIL);
+    await request("janos.masik@example.hu");
+
+    await expect(confirmChange({}, sentToken())).rejects.toMatchObject(
+      INVALID_LINK,
+    );
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("refuses an address taken since the request", async () => {
+    await seedRequest();
+    await updateStoredMember({ email: NEW_EMAIL }, OTHER_ID);
+
+    await expect(confirmChange()).rejects.toMatchObject({
+      userMessage: "Ezzel az email címmel már van tag",
+    });
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("refuses an address another member held since the request", async () => {
+    await seedRequest();
+    await writeAudit(OTHER_ID, "MEMBER_UPDATED", {
+      email: { old: NEW_EMAIL, new: OTHER_EMAIL },
+    });
+
+    await expect(confirmChange()).rejects.toMatchObject({
+      userMessage: "Ezt az email címet korábban egy másik tag használta",
+    });
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("refuses an archived member", async () => {
+    await seedRequest();
+    await updateStoredMember({ archived: true });
+
+    await expect(confirmChange()).rejects.toThrow(ForbiddenError);
+    expect(await storedMember()).toMatchObject({ email: EMAIL });
+  });
+
+  it("only deletes the request when the address is already current, ignoring case", async () => {
+    await seedRequest();
+    const current = await updateStoredMember({ email: "Janos.Uj@example.hu" });
+
+    const result = await confirmChange({
+      addNewToGroup: true,
+      removeOldFromGroup: true,
+    });
+
+    expect(result).toEqual({ member: current, syncErrors: [] });
+    expect(await storedRequest()).toBeNull();
+    expect(await storedMember()).toEqual(current);
+    expect(await getTestPrisma().auditLog.count()).toBe(0);
+    expect(mockOrchestrateUpdateAttributes).not.toHaveBeenCalled();
+    expect(mockGroup).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });

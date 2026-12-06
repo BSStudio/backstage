@@ -51,6 +51,9 @@ export function mockGoogleGroupOrchestrators() {
   const orchestrateAddToGoogleGroup = vi.fn(
     async (): Promise<SyncResult> => ok,
   );
+  const orchestrateRemoveFromAlumniGroup = vi.fn(
+    async (): Promise<SyncResult> => ok,
+  );
   const orchestrateRemoveFromGoogleGroup = vi.fn(
     async (): Promise<SyncResult> => ok,
   );
@@ -60,6 +63,7 @@ export function mockGoogleGroupOrchestrators() {
     (): typeof import("@/lib/sync/google/orchestrators") => ({
       orchestrateAddToAlumniGroup,
       orchestrateAddToGoogleGroup,
+      orchestrateRemoveFromAlumniGroup,
       orchestrateRemoveFromGoogleGroup,
     }),
   );
@@ -67,6 +71,7 @@ export function mockGoogleGroupOrchestrators() {
   return {
     orchestrateAddToAlumniGroup,
     orchestrateAddToGoogleGroup,
+    orchestrateRemoveFromAlumniGroup,
     orchestrateRemoveFromGoogleGroup,
   };
 }

@@ -1,6 +1,11 @@
 import { z } from "zod";
-import type { PrismaClient } from "@/app/generated/prisma/client";
+import type {
+  Member,
+  MembershipStatus,
+  PrismaClient,
+} from "@/app/generated/prisma/client";
 import { absoluteAppUrl } from "@/lib/app-url";
+import { renderEmailChanged } from "@/lib/email/email-changed";
 import { renderEmailConfirmation } from "@/lib/email/email-confirmation";
 import { isEmailConfigured, sendEmail } from "@/lib/email/smtp";
 import {
@@ -10,11 +15,31 @@ import {
   mintEmailChangeToken,
 } from "@/lib/email-change";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import {
+  getAlumniGroupEmail,
+  getGroupEmail,
+  isGoogleGroupConfigured,
+} from "@/lib/google/client";
 import { captureServiceError } from "@/lib/observability/capture";
 import type { Actor } from "@/lib/permissions";
 import { createRateLimiter } from "@/lib/rate-limit";
-import { RequestEmailChangeSchema } from "@/lib/services/member-schemas";
+import {
+  ConfirmEmailChangeSchema,
+  RequestEmailChangeSchema,
+} from "@/lib/services/member-schemas";
 import { ensureEmailIsFree } from "@/lib/services/members";
+import {
+  buildAuthentikAttributes,
+  orchestrateUpdateAttributes,
+} from "@/lib/sync/authentik/orchestrators";
+import { collectSyncErrors, type SyncResult } from "@/lib/sync/executor";
+import {
+  orchestrateAddToAlumniGroup,
+  orchestrateAddToGoogleGroup,
+  orchestrateRemoveFromAlumniGroup,
+  orchestrateRemoveFromGoogleGroup,
+} from "@/lib/sync/google/orchestrators";
+import { isAlumniStatus } from "@/types";
 
 // The letter goes to an address nobody has confirmed, so a stranger's mailbox must not be floodable.
 const requestLimiter = createRateLimiter({ limit: 5, windowMs: 60 * 60_000 });
@@ -24,8 +49,17 @@ export interface PendingEmailChange {
   expiresAt: Date;
 }
 
+export interface EmailChangeMailingLists {
+  main: string;
+  alumni: string | null;
+}
+
 function refusal(message: string): ValidationError {
   return new ValidationError({ email: message }, message);
+}
+
+function invalidLink(): ValidationError {
+  return refusal("A megerősítő link érvénytelen vagy lejárt");
 }
 
 // The studio's other applications may still know a past holder by the address.
@@ -128,4 +162,144 @@ export async function getEmailChangeRequest(
     where: { memberId: actor.id },
     select: { email: true, expiresAt: true },
   });
+}
+
+// Alumni stay on the main list by design, so the status picks the lists without reading the group.
+export function emailChangeMailingLists(
+  status: MembershipStatus,
+): EmailChangeMailingLists | null {
+  if (!isGoogleGroupConfigured()) return null;
+  return {
+    main: getGroupEmail(),
+    alumni: isAlumniStatus(status) ? getAlumniGroupEmail() : null,
+  };
+}
+
+function findConfirmable(prisma: PrismaClient, actor: Actor, token: string) {
+  return prisma.emailChangeRequest.findUnique({
+    where: {
+      tokenHash: hashEmailChangeToken(token),
+      memberId: actor.id,
+      expiresAt: { gt: new Date() },
+    },
+    include: { member: true },
+  });
+}
+
+export async function findEmailChangeByToken(
+  prisma: PrismaClient,
+  actor: Actor,
+  token: string,
+): Promise<{
+  email: string;
+  currentEmail: string;
+  lists: EmailChangeMailingLists | null;
+} | null> {
+  const request = await findConfirmable(prisma, actor, token);
+  if (!request) return null;
+
+  return {
+    email: request.email,
+    currentEmail: request.member.email,
+    lists: emailChangeMailingLists(request.member.status),
+  };
+}
+
+async function updateMailingLists(
+  prisma: PrismaClient,
+  member: Member,
+  oldEmail: string,
+  options: z.infer<typeof ConfirmEmailChangeSchema>,
+): Promise<SyncResult[]> {
+  const lists = emailChangeMailingLists(member.status);
+  if (!lists) return [];
+
+  const added: SyncResult[] = [];
+  if (options.addNewToGroup) {
+    added.push(
+      await orchestrateAddToGoogleGroup(prisma, member.id, member.email),
+    );
+    if (lists.alumni) {
+      added.push(
+        await orchestrateAddToAlumniGroup(prisma, member.id, member.email),
+      );
+    }
+  }
+
+  // Removing after a failed add would leave the member on no list.
+  const removed: SyncResult[] = [];
+  if (options.removeOldFromGroup && added.every((result) => result.success)) {
+    removed.push(
+      await orchestrateRemoveFromGoogleGroup(prisma, member.id, oldEmail),
+    );
+    if (lists.alumni) {
+      removed.push(
+        await orchestrateRemoveFromAlumniGroup(prisma, member.id, oldEmail),
+      );
+    }
+  }
+
+  return [...added, ...removed];
+}
+
+export async function confirmEmailChange(
+  prisma: PrismaClient,
+  actor: Actor,
+  token: string,
+  options: unknown,
+): Promise<{ member: Member; syncErrors: string[] }> {
+  const parsed = ConfirmEmailChangeSchema.safeParse(options);
+  if (!parsed.success) throw new ValidationError(z.treeifyError(parsed.error));
+
+  const request = await findConfirmable(prisma, actor, token);
+  if (!request) throw invalidLink();
+  const { member, email, tokenHash } = request;
+  if (member.archived) throw new ForbiddenError();
+
+  // A leader may have set it in the meantime.
+  if (email.toLowerCase() === member.email.toLowerCase()) {
+    await cancelEmailChange(prisma, actor);
+    return { member, syncErrors: [] };
+  }
+  await ensureEmailIsFree(prisma, email, member.id);
+  await ensureEmailNeverHeldByOthers(prisma, email, member.id);
+
+  const updated = await prisma.$transaction(async (tx) => {
+    // Deleting it claims the token, so confirming twice at once cannot land twice.
+    const { count } = await tx.emailChangeRequest.deleteMany({
+      where: { tokenHash },
+    });
+    if (count === 0) throw invalidLink();
+
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        targetId: member.id,
+        action: "MEMBER_UPDATED",
+        diff: { email: { old: member.email, new: email } },
+      },
+    });
+    return tx.member.update({ where: { id: member.id }, data: { email } });
+  });
+
+  const results = [
+    await orchestrateUpdateAttributes(prisma, updated.id, {
+      name: `${updated.firstName} ${updated.lastName}`.trim(),
+      email,
+      attributes: buildAuthentikAttributes(updated),
+    }),
+    ...(await updateMailingLists(prisma, updated, member.email, parsed.data)),
+  ];
+
+  // The member cannot act on a failure here, so it is not a sync error.
+  try {
+    await sendEmail({
+      to: member.email,
+      ...renderEmailChanged({ firstName: updated.firstName, email }),
+    });
+  } catch (error) {
+    captureServiceError(error);
+  }
+
+  return { member: updated, syncErrors: collectSyncErrors(results) };
 }

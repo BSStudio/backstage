@@ -72,6 +72,11 @@ export const UpdateMemberSchema = z.object({
 
 export const RequestEmailChangeSchema = z.object({ email: emailField });
 
+export const ConfirmEmailChangeSchema = z.object({
+  addNewToGroup: z.boolean(),
+  removeOldFromGroup: z.boolean(),
+});
+
 export const AssignRoleSchema = z.object({
   label: required("A pozíció nevének megadása kötelező"),
   authentikGroupIds: z.array(z.string()).default([]),
