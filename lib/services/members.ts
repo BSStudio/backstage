@@ -124,7 +124,7 @@ export async function getMember(prisma: PrismaClient, id: string) {
 
 // One address per member regardless of letter case: the applications that
 // receive it compare addresses case-insensitively.
-async function ensureEmailIsFree(
+export async function ensureEmailIsFree(
   prisma: PrismaClient,
   email: string,
   exceptMemberId?: string,

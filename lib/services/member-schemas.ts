@@ -70,6 +70,8 @@ export const UpdateMemberSchema = z.object({
     .optional(),
 });
 
+export const RequestEmailChangeSchema = z.object({ email: emailField });
+
 export const AssignRoleSchema = z.object({
   label: required("A pozíció nevének megadása kötelező"),
   authentikGroupIds: z.array(z.string()).default([]),
