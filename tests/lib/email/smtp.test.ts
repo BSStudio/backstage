@@ -81,7 +81,6 @@ describe("sendEmail", () => {
       ...EMAIL,
       from: "BSS <noreply@bsstudio.hu>",
       replyTo: "info@bsstudio.hu",
-      cc: "info@bsstudio.hu",
     });
   });
 
@@ -129,12 +128,23 @@ describe("sendEmail", () => {
     },
   );
 
-  it("omits Reply-To and Cc when no contact address is configured", async () => {
+  it("passes a Bcc through when the letter asks for one", async () => {
+    await sendEmail({ ...EMAIL, bcc: "info@bsstudio.hu" });
+
+    expect(mockSendMail).toHaveBeenCalledWith({
+      ...EMAIL,
+      from: "BSS <noreply@bsstudio.hu>",
+      replyTo: "info@bsstudio.hu",
+      bcc: "info@bsstudio.hu",
+    });
+  });
+
+  it("omits Reply-To when no contact address is configured", async () => {
     vi.stubEnv("SMTP_CONTACT", "");
     await sendEmail(EMAIL);
 
     expect(mockSendMail).toHaveBeenCalledWith(
-      expect.objectContaining({ replyTo: undefined, cc: undefined }),
+      expect.objectContaining({ replyTo: undefined }),
     );
   });
 
@@ -172,7 +182,7 @@ describe("sendEmail", () => {
     );
   });
 
-  it("fails when the member's address is refused even though the Cc was accepted", async () => {
+  it("fails when the member's address is refused even though the Bcc was accepted", async () => {
     mockSendMail.mockResolvedValue({
       ...accepted(),
       accepted: ["info@bsstudio.hu"],

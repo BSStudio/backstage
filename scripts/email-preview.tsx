@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { render } from "preact-render-to-string";
 import type { RenderedEmail } from "../lib/email/components";
+import { dataReviewEmailPreviews } from "../lib/email/data-review";
 import type { EmailPreviews } from "../lib/email/previews";
 import { previewVariants } from "../lib/email/previews";
 import { isEmailConfigured, sendEmail } from "../lib/email/smtp";
@@ -16,7 +17,10 @@ import { done, fail, info, step } from "./utils";
 const OUTPUT_DIR = ".email-preview";
 
 // One entry per letter the app can send.
-const TEMPLATES: EmailPreviews<unknown>[] = [welcomeEmailPreviews];
+const TEMPLATES: EmailPreviews<unknown>[] = [
+  welcomeEmailPreviews,
+  dataReviewEmailPreviews,
+];
 
 interface RenderedVariant {
   name: string;

@@ -88,9 +88,9 @@ Cloudflare-side setup is instance configuration nothing in the app can detect, l
 
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_CONTACT`, over `nodemailer` against the studio's relay. `secure` is derived from the port — 465 wraps the session in TLS from the first byte, anything else negotiates STARTTLS — and credentials are optional, since a relay that accepts mail from this host by address needs none.
 
-**Clearing `SMTP_HOST` or `SMTP_FROM` stops the mail**, the way an empty webhook URL stops the website sync. `SMTP_CONTACT` is both the `Reply-To` and the `Cc` of every letter — `info@bsstudio.hu` in production, which forwards to the leadership list — and an empty value sends neither header.
+**Clearing `SMTP_HOST` or `SMTP_FROM` stops the mail**, the way an empty webhook URL stops the website sync. `SMTP_CONTACT` is the `Reply-To` of every letter and the `Bcc` of the welcome letter — `info@bsstudio.hu` in production, which forwards to the leadership list — and an empty value sends neither.
 
-A relay can accept the session and still refuse a recipient, and with a `Cc` on the message the address it accepted may not be the member's. So a send succeeds only when the member's own address is in `accepted` — otherwise the job records a success for a message nobody it was meant for received. The relay's own answer (`250 2.0.0 OK`) is what the `SyncJob` stores.
+A relay can accept the session and still refuse a recipient, and with a `Bcc` on the message the address it accepted may not be the member's. So a send succeeds only when the member's own address is in `accepted` — otherwise the job records a success for a message nobody it was meant for received. The relay's own answer (`250 2.0.0 OK`) is what the `SyncJob` stores.
 
 ## Sync architecture
 

@@ -157,7 +157,7 @@ export function Closing({ children }: { children: ComponentChildren }) {
     <tr>
       <td
         style={{
-          padding: "20px 40px 30px 40px",
+          padding: "20px 40px 10px 40px",
           color: "#555555",
           fontSize: "15px",
           lineHeight: 1.5,
@@ -312,43 +312,49 @@ export function Catalogue({
 
   return (
     <tr>
-      <td
-        style={{
-          padding: "30px 40px",
-          backgroundColor: "#fafafa",
-          borderTop: "1px solid #edf2f7",
-        }}
-      >
-        <h3
-          style={{
-            margin: "0 0 15px 0",
-            color: BRAND,
-            fontSize: "16px",
-            fontWeight: 700,
-            textTransform: "uppercase",
-            letterSpacing: "0.5px",
-          }}
+      <td style={{ padding: "20px 0 10px 0" }}>
+        <Table
+          style={{ backgroundColor: "#fafafa", borderTop: "1px solid #edf2f7" }}
         >
-          {title}
-        </h3>
-        <Table style={{ fontSize: "14px" }}>
-          {rows.map((row) => (
-            <tr key={row[0]?.url}>
-              {row.map((entry) => (
-                <Cell key={entry.url} width="50%" style={{ padding: "4px 0" }}>
-                  <a
-                    href={entry.url}
-                    style={{ color: BRAND, textDecoration: "none" }}
-                  >
-                    {entry.icon} <strong>{entry.name}:</strong>{" "}
-                    {new URL(entry.url).host}
-                  </a>
-                </Cell>
-              ))}
-              {/* An empty cell keeps a trailing link half-width instead of stretched. */}
-              {row.length === 1 && <Cell width="50%" />}
-            </tr>
-          ))}
+          <tr>
+            <td style={{ padding: "30px 40px" }}>
+              <h3
+                style={{
+                  margin: "0 0 15px 0",
+                  color: BRAND,
+                  fontSize: "16px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.5px",
+                }}
+              >
+                {title}
+              </h3>
+              <Table style={{ fontSize: "14px" }}>
+                {rows.map((row) => (
+                  <tr key={row[0]?.url}>
+                    {row.map((entry) => (
+                      <Cell
+                        key={entry.url}
+                        width="50%"
+                        style={{ padding: "4px 0" }}
+                      >
+                        <a
+                          href={entry.url}
+                          style={{ color: BRAND, textDecoration: "none" }}
+                        >
+                          {entry.icon} <strong>{entry.name}:</strong>{" "}
+                          {new URL(entry.url).host}
+                        </a>
+                      </Cell>
+                    ))}
+                    {/* An empty cell keeps a trailing link half-width instead of stretched. */}
+                    {row.length === 1 && <Cell width="50%" />}
+                  </tr>
+                ))}
+              </Table>
+            </td>
+          </tr>
         </Table>
       </td>
     </tr>
@@ -446,7 +452,7 @@ export function EmailDocument({
                 <tr>
                   <td
                     style={{
-                      padding: "30px 40px",
+                      padding: "20px 40px 30px 40px",
                       color: "#333333",
                       fontSize: "15px",
                     }}

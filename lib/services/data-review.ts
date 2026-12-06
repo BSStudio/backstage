@@ -6,6 +6,8 @@ import {
   ensureCanAdminister,
   ensureCanViewAdminArea,
 } from "@/lib/permissions";
+import { orchestrateSendDataReviewEmail } from "@/lib/sync/email/orchestrators";
+import { collectSyncErrors, type SyncResult } from "@/lib/sync/executor";
 
 interface DataReviewRound {
   id: string;
@@ -133,5 +135,18 @@ export async function startDataReview(prisma: PrismaClient, actor: Actor) {
     },
   });
 
-  return { startedAt: entry.createdAt, recipients: members.length };
+  // Sequential on purpose: one relay connection at a time.
+  const results: SyncResult[] = [];
+  for (const member of members) {
+    results.push(await orchestrateSendDataReviewEmail(prisma, member.id));
+  }
+
+  return {
+    startedAt: entry.createdAt,
+    recipients: members.length,
+    // A skipped letter succeeds with a null result.
+    sent: results.filter((r) => r.success && r.result !== null).length,
+    // A relay that is down fails every letter with the same message.
+    syncErrors: [...new Set(collectSyncErrors(results))],
+  };
 }

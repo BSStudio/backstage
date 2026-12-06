@@ -25,6 +25,22 @@ export async function orchestrateSendWelcomeEmail(
   );
 }
 
+export async function orchestrateSendDataReviewEmail(
+  prisma: PrismaClient,
+  memberId: string,
+): Promise<SyncResult> {
+  return runSyncJob(
+    prisma,
+    {
+      target: "EMAIL",
+      operation: "SEND_DATA_REVIEW_EMAIL",
+      memberId,
+      payload: {},
+    },
+    isEmailConfigured() ? undefined : NOT_CONFIGURED_REASON,
+  );
+}
+
 // A skipped job resolves with a null result; a delivered one with the relay's answer.
 export function welcomeEmailOutcome(result: SyncResult): WelcomeEmailOutcome {
   if (!result.success) return "failed";

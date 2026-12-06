@@ -1,4 +1,13 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getTestPrisma } from "../setup";
+
+const { mockSendEmail } = vi.hoisted(() => ({ mockSendEmail: vi.fn() }));
+
+vi.mock("@/lib/email/smtp", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/email/smtp")>()),
+  sendEmail: mockSendEmail,
+}));
+
 import { ForbiddenError, NotFoundError } from "@/lib/errors";
 import type { Actor } from "@/lib/permissions";
 import {
@@ -8,7 +17,6 @@ import {
   startDataReview,
 } from "@/lib/services/data-review";
 import { localMemberId } from "@/types";
-import { getTestPrisma } from "../setup";
 
 const ADMIN: Actor = { id: "admin-id", role: "ADMIN" };
 const LEADER: Actor = { id: "leader-id", role: "LEADER" };
@@ -17,6 +25,15 @@ const ALUMNI: Actor = { id: "alumni-id", role: "MEMBER" };
 const UNKNOWN: Actor = { id: "no-member-row", role: "MEMBER" };
 
 beforeEach(async () => {
+  vi.clearAllMocks();
+  mockSendEmail.mockResolvedValue({
+    messageId: "<abc@bsstudio.hu>",
+    response: "250 2.0.0 OK",
+  });
+  vi.stubEnv("APP_URL", "https://backstage.example.hu");
+  vi.stubEnv("SMTP_HOST", "smtp.example.hu");
+  vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+
   await getTestPrisma().member.createMany({
     data: [
       {
@@ -77,6 +94,17 @@ beforeEach(async () => {
     ],
   });
 });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+async function letterJobs() {
+  return getTestPrisma().syncJob.findMany({
+    where: { operation: "SEND_DATA_REVIEW_EMAIL" },
+    orderBy: { memberId: "asc" },
+  });
+}
 
 describe("getDataReviewOverview", () => {
   it("rejects a member", async () => {
@@ -151,6 +179,59 @@ describe("startDataReview", () => {
     expect(entry.targetId).toBeNull();
     expect(entry.diff).toEqual({ members: 3 });
     expect(entry.createdAt).toEqual(result.startedAt);
+  });
+});
+
+describe("startDataReview letters", () => {
+  it("sends one letter per eligible member", async () => {
+    const result = await startDataReview(getTestPrisma(), ADMIN);
+
+    expect(result).toMatchObject({ recipients: 3, sent: 3, syncErrors: [] });
+    expect(mockSendEmail.mock.calls.map(([email]) => email.to).sort()).toEqual([
+      "admin@example.com",
+      "leader@example.com",
+      "mira@example.com",
+    ]);
+    expect(
+      (await letterJobs()).map((job) => [job.memberId, job.status]),
+    ).toEqual([
+      [ADMIN.id, "SUCCESS"],
+      [LEADER.id, "SUCCESS"],
+      [MEMBER.id, "SUCCESS"],
+    ]);
+  });
+
+  it("reports a relay failure once, however many letters it failed", async () => {
+    mockSendEmail.mockRejectedValue(
+      new Error("Email error: connection refused"),
+    );
+
+    const result = await startDataReview(getTestPrisma(), ADMIN);
+
+    expect(result).toMatchObject({
+      recipients: 3,
+      sent: 0,
+      syncErrors: ["Email error: connection refused"],
+    });
+    expect((await letterJobs()).map((job) => job.status)).toEqual([
+      "FAILED",
+      "FAILED",
+      "FAILED",
+    ]);
+  });
+
+  it("still starts the round when the relay is not configured", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+
+    const result = await startDataReview(getTestPrisma(), ADMIN);
+
+    expect(result).toMatchObject({ recipients: 3, sent: 0, syncErrors: [] });
+    expect((await letterJobs()).map((job) => job.status)).toEqual([
+      "SKIPPED",
+      "SKIPPED",
+      "SKIPPED",
+    ]);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });
 
