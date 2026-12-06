@@ -155,6 +155,7 @@ export function civilDate(
 const timestampFormats = {
   datetime: { dateStyle: "short", timeStyle: "medium" },
   date: { dateStyle: "short" },
+  time: { timeStyle: "short" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 const timestampFormatters = new Map<string, Intl.DateTimeFormat>();
@@ -182,6 +183,11 @@ export function formatTimestamp(instant: Date): string {
 /** "2026. 09. 21." — the date an instant falls on at the studio. */
 export function formatTimestampDate(instant: Date): string {
   return formatInStudioZone(instant, "date");
+}
+
+/** "14:30" — the time of an instant on the studio's clock. */
+export function formatTimestampTime(instant: Date): string {
+  return formatInStudioZone(instant, "time");
 }
 
 /** Shift a "YYYY-MM-DD" by whole days. UTC arithmetic, so no zone shift can move it. */

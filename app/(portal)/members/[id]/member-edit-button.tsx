@@ -23,12 +23,18 @@ import {
 import { toastSync } from "@/lib/toast";
 import { MEMBERSHIP_STATUS_LABELS } from "@/types";
 import { MemberEditSheet } from "./member-edit-sheet";
-import type { AuthentikGroupOption, MemberData, RoleData } from "./types";
+import type {
+  AuthentikGroupOption,
+  EmailChangeData,
+  MemberData,
+  RoleData,
+} from "./types";
 
 export function MemberEditButton({
   member,
   currentRole,
   authentikGroups,
+  emailChange,
   canChangeEmail,
   canChangeStatus,
   canManageRole,
@@ -38,6 +44,7 @@ export function MemberEditButton({
   member: MemberData;
   currentRole: RoleData;
   authentikGroups: AuthentikGroupOption[];
+  emailChange: EmailChangeData;
   canChangeEmail: boolean;
   canChangeStatus: boolean;
   canManageRole: boolean;
@@ -137,6 +144,7 @@ export function MemberEditButton({
         member={member}
         currentRole={currentRole}
         authentikGroups={authentikGroups}
+        emailChange={emailChange}
         canChangeEmail={canChangeEmail}
         canChangeStatus={canChangeStatus}
         canManageRole={canManageRole}
