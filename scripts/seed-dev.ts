@@ -56,6 +56,7 @@ async function seedDev(): Promise<void> {
     prisma.syncJob.deleteMany(),
     prisma.googleGroupEntry.deleteMany(),
     prisma.cardDAVToken.deleteMany(),
+    prisma.emailChangeRequest.deleteMany(),
     prisma.appLink.deleteMany(),
     prisma.shortLink.deleteMany(),
     prisma.computer.deleteMany(),

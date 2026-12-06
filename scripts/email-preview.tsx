@@ -8,6 +8,8 @@ import { parseArgs } from "node:util";
 import { render } from "preact-render-to-string";
 import type { RenderedEmail } from "../lib/email/components";
 import { dataReviewEmailPreviews } from "../lib/email/data-review";
+import { emailChangedPreviews } from "../lib/email/email-changed";
+import { emailConfirmationPreviews } from "../lib/email/email-confirmation";
 import type { EmailPreviews } from "../lib/email/previews";
 import { previewVariants } from "../lib/email/previews";
 import { isEmailConfigured, sendEmail } from "../lib/email/smtp";
@@ -20,6 +22,8 @@ const OUTPUT_DIR = ".email-preview";
 const TEMPLATES: EmailPreviews<unknown>[] = [
   welcomeEmailPreviews,
   dataReviewEmailPreviews,
+  emailConfirmationPreviews,
+  emailChangedPreviews,
 ];
 
 interface RenderedVariant {
