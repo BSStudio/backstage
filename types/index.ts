@@ -74,7 +74,7 @@ export const APP_LINK_ICON_NAMES = [
 
 export type AppLinkIconName = (typeof APP_LINK_ICON_NAMES)[number];
 
-export type WelcomeEmailOutcome = "sent" | "skipped" | "failed";
+export type EmailOutcome = "sent" | "skipped" | "failed";
 
 // ─── Display labels ───────────────────────────────────────────────────────────
 

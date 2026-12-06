@@ -71,6 +71,7 @@ export async function PortalShell({
             <main className="flex-1 p-4 md:p-6">
               {review ? (
                 <DataReviewPrompt
+                  key={review.roundId}
                   review={review}
                   autoOpen={
                     cookieStore.get(DATA_REVIEW_DISMISSED_COOKIE)?.value !==

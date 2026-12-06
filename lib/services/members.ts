@@ -34,8 +34,8 @@ import {
   orchestrateUpdateAttributes,
 } from "@/lib/sync/authentik/orchestrators";
 import {
+  emailOutcome,
   orchestrateSendWelcomeEmail,
-  welcomeEmailOutcome,
 } from "@/lib/sync/email/orchestrators";
 import { collectSyncErrors, type SyncResult } from "@/lib/sync/executor";
 import {
@@ -241,7 +241,7 @@ export async function createMember(
   return {
     member,
     username: authentikUser.username,
-    welcomeEmail: welcomeEmailOutcome(welcomeEmail),
+    welcomeEmail: emailOutcome(welcomeEmail),
     syncErrors: collectSyncErrors([...results, welcomeEmail]),
   };
 }

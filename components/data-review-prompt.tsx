@@ -41,7 +41,7 @@ export function DataReviewPrompt({
   function dismiss() {
     setOpen(false);
     // A lost dismissal only means the dialog opens once more.
-    void dismissDataReviewAction(review.roundId);
+    dismissDataReviewAction(review.roundId).catch(() => {});
   }
 
   function confirm() {
