@@ -259,7 +259,6 @@ describe("getOwnDataReview", () => {
         university: "BME",
         major: "Villamosmérnök",
         dormRoom: "1204",
-        avatarUrl: null,
       },
     });
   });

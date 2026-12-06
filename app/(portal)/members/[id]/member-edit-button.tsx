@@ -2,7 +2,7 @@
 
 import { Archive, ArchiveRestore, Loader2, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { ArchiveDialog } from "@/components/archive-dialog";
 import {
@@ -33,6 +33,7 @@ export function MemberEditButton({
   canChangeStatus,
   canManageRole,
   canArchive,
+  openEdit,
 }: {
   member: MemberData;
   currentRole: RoleData;
@@ -41,12 +42,21 @@ export function MemberEditButton({
   canChangeStatus: boolean;
   canManageRole: boolean;
   canArchive: boolean;
+  /** The data review dialog sends the member here with `?edit=1`. */
+  openEdit: boolean;
 }) {
   const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [reactivateOpen, setReactivateOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  // Not initial state: a link from this same page leaves the component mounted.
+  useEffect(() => {
+    if (!openEdit) return;
+    setEditOpen(true);
+    router.replace(`/members/${member.id}`, { scroll: false });
+  }, [openEdit, router, member.id]);
 
   function handleArchive(removeFromGoogleGroup: boolean) {
     setArchiveOpen(false);

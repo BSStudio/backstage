@@ -1,6 +1,16 @@
 import type { MembershipStatus } from "@/app/generated/prisma/client";
 import { hasAuthentikAccount, isAlumniStatus } from "@/types";
 
+export const DATA_REVIEW_DISMISSED_COOKIE = "data-review-dismissed";
+
+// Keyed on the login session too, so a dismissal never outlives the login it was made in.
+export function dataReviewDismissal(
+  roundId: string,
+  sessionId: string,
+): string {
+  return `${roundId}:${sessionId}`;
+}
+
 export interface DataReviewSubject {
   id: string;
   status: MembershipStatus;

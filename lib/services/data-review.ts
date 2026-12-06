@@ -84,7 +84,6 @@ export async function getOwnDataReview(prisma: PrismaClient, actor: Actor) {
       university: member.university,
       major: member.major,
       dormRoom: member.dormRoom,
-      avatarUrl: member.avatarUrl,
     },
   };
 }

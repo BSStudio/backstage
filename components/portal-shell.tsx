@@ -1,6 +1,8 @@
+import { cookies } from "next/headers";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AvatarProvider } from "@/components/avatar-context";
 import { BreadcrumbProvider } from "@/components/breadcrumb-context";
+import { DataReviewPrompt } from "@/components/data-review-prompt";
 import { FeatureGuide } from "@/components/feature-guide";
 import { PortalBreadcrumbs } from "@/components/portal-breadcrumbs";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -11,9 +13,15 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { UserMenu } from "@/components/user-menu";
+import {
+  DATA_REVIEW_DISMISSED_COOKIE,
+  dataReviewDismissal,
+} from "@/lib/data-review";
 import { isGoogleCalendarConfigured } from "@/lib/google/calendar";
+import { toActor } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { isRdpConfigured } from "@/lib/rdp";
+import { getOwnDataReview } from "@/lib/services/data-review";
 import type { Session } from "@/lib/session";
 
 export async function PortalShell({
@@ -25,10 +33,14 @@ export async function PortalShell({
 }) {
   const role = session.user.role;
 
-  const member = await prisma.member.findUnique({
-    where: { id: session.user.id },
-    select: { avatarUrl: true },
-  });
+  const [member, review, cookieStore] = await Promise.all([
+    prisma.member.findUnique({
+      where: { id: session.user.id },
+      select: { avatarUrl: true },
+    }),
+    getOwnDataReview(prisma, toActor(session)),
+    cookies(),
+  ]);
 
   return (
     <AvatarProvider initialUrl={member?.avatarUrl ?? null}>
@@ -56,7 +68,18 @@ export async function PortalShell({
                 />
               </div>
             </header>
-            <main className="flex-1 p-4 md:p-6">{children}</main>
+            <main className="flex-1 p-4 md:p-6">
+              {review ? (
+                <DataReviewPrompt
+                  review={review}
+                  autoOpen={
+                    cookieStore.get(DATA_REVIEW_DISMISSED_COOKIE)?.value !==
+                    dataReviewDismissal(review.roundId, session.session.id)
+                  }
+                />
+              ) : null}
+              {children}
+            </main>
           </SidebarInset>
         </SidebarProvider>
       </BreadcrumbProvider>
