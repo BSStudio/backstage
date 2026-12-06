@@ -140,8 +140,8 @@ describe("getDataReviewOverview", () => {
       ]),
     ).toEqual([
       [ADMIN.id, true, false],
-      [LEADER.id, false, true],
       [MEMBER.id, true, false],
+      [LEADER.id, false, true],
     ]);
   });
 

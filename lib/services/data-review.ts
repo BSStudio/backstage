@@ -50,12 +50,15 @@ export async function getDataReviewOverview(
   ]);
 
   const startedAt = round?.startedAt ?? null;
+  const rows = members.filter(isDataReviewEligible).map((member) => ({
+    ...member,
+    pending: isDataReviewPending(member, startedAt),
+  }));
+
+  // Pending first; the sort is stable, so each group keeps the name order.
   return {
     round,
-    members: members.filter(isDataReviewEligible).map((member) => ({
-      ...member,
-      pending: isDataReviewPending(member, startedAt),
-    })),
+    members: rows.sort((a, b) => Number(b.pending) - Number(a.pending)),
   };
 }
 

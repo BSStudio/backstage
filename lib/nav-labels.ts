@@ -10,6 +10,7 @@ export const NAV_LABELS = {
   audit: "Audit napló",
   "sync-jobs": "Szinkronizáció",
   "google-group": "Google Group",
+  "data-review": "Adategyeztetés",
   apps: "Alkalmazások",
   computers: "Számítógépek",
   "short-links": "Rövid linkek",

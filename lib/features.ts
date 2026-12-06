@@ -113,7 +113,7 @@ export function featureHighlights({
       icon: ScrollText,
       title: "Admin felületek",
       description:
-        "Audit napló, szinkronizáció, a levelezőlista egyeztetése, az alkalmazások és a rövid linkek kezelése.",
+        "Audit napló, szinkronizáció, a levelezőlista egyeztetése, adategyeztetés, az alkalmazások és a rövid linkek kezelése.",
       href: "/admin/audit",
       linkLabel: NAV_LABELS.admin,
     });

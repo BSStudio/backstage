@@ -2,6 +2,7 @@
 
 import {
   CircleQuestionMark,
+  ClipboardCheck,
   ExternalLink,
   FolderSync,
   Home,
@@ -95,6 +96,11 @@ const adminNav: NavItem[] = [
     title: NAV_LABELS["google-group"],
     url: "/admin/google-group",
     icon: Mails,
+  },
+  {
+    title: NAV_LABELS["data-review"],
+    url: "/admin/data-review",
+    icon: ClipboardCheck,
   },
   {
     title: NAV_LABELS.adminApps,
