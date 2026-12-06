@@ -7,8 +7,8 @@ function required(message: string) {
 
 const emailError: z.core.$ZodErrorMap = (issue) =>
   issue.input === ""
-    ? "Az email-cím megadása kötelező"
-    : "Érvénytelen email-cím";
+    ? "Az email cím megadása kötelező"
+    : "Érvénytelen email cím";
 
 const emailField = z
   .string({ error: emailError })

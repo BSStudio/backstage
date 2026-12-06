@@ -136,7 +136,7 @@ async function ensureEmailIsFree(
     },
   });
   if (taken) {
-    const message = "Ezzel az email-címmel már van tag";
+    const message = "Ezzel az email címmel már van tag";
     throw new ValidationError({ email: message }, message);
   }
 }

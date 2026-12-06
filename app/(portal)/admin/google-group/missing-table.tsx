@@ -55,7 +55,7 @@ export function MissingTable({ missing }: { missing: MissingMemberRow[] }) {
             <TableRow>
               <TableHead>Tag</TableHead>
               <TableHead>Státusz</TableHead>
-              <TableHead>Email-cím</TableHead>
+              <TableHead>Email cím</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
