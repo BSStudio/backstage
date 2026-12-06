@@ -24,6 +24,8 @@ export const AUDIT_ACTION_LABELS: Record<AuditAction, string> = {
   SHORT_LINK_UPDATED: "Rövid link módosítás",
   SHORT_LINK_DELETED: "Rövid link törlés",
   SHORT_LINK_FULL_SYNC: "Rövid linkek újrapublikálása",
+  DATA_REVIEW_STARTED: "Adategyeztetés indítása",
+  DATA_VALIDATED: "Adatok megerősítése",
 };
 
 /** Tailwind classes for audit action badges. */
@@ -52,6 +54,8 @@ export const AUDIT_ACTION_VARIANT: Record<AuditAction, string> = {
   SHORT_LINK_UPDATED: "bg-blue-500/15 text-blue-600 dark:text-blue-400",
   SHORT_LINK_DELETED: "bg-red-500/15 text-red-600 dark:text-red-400",
   SHORT_LINK_FULL_SYNC: "bg-gray-500/15 text-gray-600 dark:text-gray-400",
+  DATA_REVIEW_STARTED: "bg-gray-500/15 text-gray-600 dark:text-gray-400",
+  DATA_VALIDATED: "bg-green-500/15 text-green-600 dark:text-green-400",
 };
 
 export type AuditDiffEntry =

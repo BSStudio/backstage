@@ -1,5 +1,6 @@
 import { isActiveDirectoryConfigured } from "@/lib/active-directory/config";
 import { appOrigin } from "@/lib/app-url";
+import type { DataReviewEmailInput } from "@/lib/email/data-review";
 import type { WelcomeEmailInput } from "@/lib/email/welcome";
 
 export interface WelcomeEmailSource {
@@ -28,4 +29,10 @@ export function buildWelcomeEmail(
     mailingListAddress,
     workstationLogin: isActiveDirectoryConfigured(),
   };
+}
+
+export function buildDataReviewEmail(member: {
+  firstName: string;
+}): DataReviewEmailInput {
+  return { firstName: member.firstName, portalUrl: appOrigin() };
 }

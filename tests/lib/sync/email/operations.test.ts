@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  MembershipStatus,
   SyncJobStatus,
   SyncOperation,
   SyncTarget,
@@ -22,7 +23,11 @@ const LIST = "bss@simonyi.bme.hu";
 
 async function seedMember(
   id = MEMBER_ID,
-  overrides: { archived?: boolean; email?: string } = {},
+  overrides: {
+    archived?: boolean;
+    email?: string;
+    status?: MembershipStatus;
+  } = {},
 ) {
   await getTestPrisma().member.create({
     data: {
@@ -30,7 +35,7 @@ async function seedMember(
       firstName: "János",
       lastName: "Kovács",
       email: overrides.email ?? `${id}@bsstudio.hu`,
-      status: "MEMBER_CANDIDATE_CANDIDATE",
+      status: overrides.status ?? "MEMBER_CANDIDATE_CANDIDATE",
       joinedSemester: "2025/2026/1",
       archived: overrides.archived ?? false,
     },
@@ -119,6 +124,17 @@ describe("SEND_WELCOME_EMAIL", () => {
     expect(email.subject).toContain("Üdvözlet a stúdióban");
     expect(email.html).toContain("Szia János");
     expect(email.html).toContain("jkovacs");
+  });
+
+  it("copies the studio's contact address by Bcc", async () => {
+    vi.stubEnv("SMTP_CONTACT", "info@bsstudio.hu");
+    await seedMember();
+
+    await run();
+
+    expect(mockSendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ bcc: "info@bsstudio.hu" }),
+    );
   });
 
   // A configured trailing slash would otherwise reach an href as `…hu//`.
@@ -307,5 +323,47 @@ describe("buildWelcomeEmail", () => {
       buildWelcomeEmail({ firstName: "János" }, "jkovacs", null)
         .workstationLogin,
     ).toBe(true);
+  });
+});
+
+describe("SEND_DATA_REVIEW_EMAIL", () => {
+  async function runReview(memberId = MEMBER_ID) {
+    const { emailHandlers } = await import("@/lib/sync/email/operations");
+    const handler = emailHandlers.SEND_DATA_REVIEW_EMAIL;
+    if (!handler) throw new Error("SEND_DATA_REVIEW_EMAIL is not registered");
+    const { id } = await createJob({
+      target: "EMAIL",
+      operation: "SEND_DATA_REVIEW_EMAIL",
+      status: "PENDING",
+      memberId,
+    });
+    return handler({}, memberId, getTestPrisma(), id);
+  }
+
+  it("sends the letter to the member's current address with no Bcc", async () => {
+    vi.stubEnv("SMTP_CONTACT", "info@bsstudio.hu");
+    await seedMember(MEMBER_ID, { email: "kovacs.janos@bsstudio.hu" });
+
+    const result = await runReview();
+
+    expect(result).toMatchObject({ messageId: "<abc@bsstudio.hu>" });
+    const email = sentEmail();
+    expect(email).not.toHaveProperty("bcc");
+    expect(email.to).toBe("kovacs.janos@bsstudio.hu");
+    expect(email.subject).toBe("Naprakészek az adataid? 📋");
+    expect(email.html).toContain("Szia János");
+    expect(email.html).toContain('href="https://backstage.bsstudio.hu"');
+  });
+
+  it.each([
+    ["an archived member", { archived: true }],
+    ["an alumnus", { status: "ALUMNI" as const }],
+  ])("refuses %s", async (_name, overrides) => {
+    await seedMember(MEMBER_ID, overrides);
+
+    await expect(runReview()).rejects.toThrow(
+      "no longer asked to review their data",
+    );
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });

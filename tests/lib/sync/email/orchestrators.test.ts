@@ -8,7 +8,10 @@ vi.mock("@/lib/email/smtp", async (importOriginal) => ({
   sendEmail: mockSendEmail,
 }));
 
-import { orchestrateSendWelcomeEmail } from "@/lib/sync/email/orchestrators";
+import {
+  orchestrateSendDataReviewEmail,
+  orchestrateSendWelcomeEmail,
+} from "@/lib/sync/email/orchestrators";
 import {
   NOT_CONFIGURED_REASON,
   WELCOME_EMAIL_DECLINED_REASON,
@@ -160,5 +163,46 @@ describe("orchestrateSendWelcomeEmail", () => {
     expect(await jobsFor(MEMBER_ID)).toMatchObject([
       { status: "FAILED", attempts: 1 },
     ]);
+  });
+});
+
+describe("orchestrateSendDataReviewEmail", () => {
+  it("records the delivery with an empty payload", async () => {
+    const result = await orchestrateSendDataReviewEmail(
+      getTestPrisma(),
+      MEMBER_ID,
+    );
+
+    expect(result.success).toBe(true);
+    expect(await jobsFor(MEMBER_ID)).toMatchObject([
+      {
+        target: "EMAIL",
+        operation: "SEND_DATA_REVIEW_EMAIL",
+        status: "SUCCESS",
+        attempts: 1,
+        payload: {},
+        result: { messageId: "<abc@bsstudio.hu>", response: "250 2.0.0 OK" },
+      },
+    ]);
+  });
+
+  it("skips instead of failing when the relay is not configured", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+
+    const result = await orchestrateSendDataReviewEmail(
+      getTestPrisma(),
+      MEMBER_ID,
+    );
+
+    expect(result).toEqual({ success: true, result: null });
+    expect(await jobsFor(MEMBER_ID)).toMatchObject([
+      {
+        operation: "SEND_DATA_REVIEW_EMAIL",
+        status: "SKIPPED",
+        attempts: 0,
+        result: { reason: NOT_CONFIGURED_REASON },
+      },
+    ]);
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });

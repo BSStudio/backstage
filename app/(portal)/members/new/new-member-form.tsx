@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { createMemberAction } from "@/lib/actions/members";
 import { NewMemberFormSchema } from "@/lib/services/member-schemas";
 import { toastSync } from "@/lib/toast";
-import type { WelcomeEmailOutcome } from "@/types";
+import type { EmailOutcome } from "@/types";
 
 type CreatedMember = {
   id: string;
@@ -20,7 +20,7 @@ type CreatedMember = {
   lastName: string;
   email: string;
   username: string;
-  welcomeEmail: WelcomeEmailOutcome;
+  welcomeEmail: EmailOutcome;
 };
 
 const EMPTY_MEMBER = {
@@ -237,7 +237,7 @@ function WelcomeEmailLine({
   outcome,
   email,
 }: {
-  outcome: WelcomeEmailOutcome;
+  outcome: EmailOutcome;
   email: string;
 }) {
   switch (outcome) {

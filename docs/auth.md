@@ -35,9 +35,9 @@ The proxy only sees whether a cookie *exists*. `requireAuth()` is what rejects o
 
 | Role | Derived from | Can |
 | --- | --- | --- |
-| `MEMBER` | everyone else | view member list, view/edit own profile |
-| `LEADER` | `AUTHENTIK_GROUP_LEADERSHIP` | + edit any member, change status, assign/remove roles, create, archive, reactivate; read the whole admin area — audit log, sync jobs, Google Group reconciliation, app links, short links; create/retarget/delete a short link |
-| `ADMIN` | `AUTHENTIK_GROUP_ADMIN` | + retry failed sync jobs, force a full website sync, refresh and annotate the Google Group list, create/edit/reorder/delete app links, delete a computer, republish every short link |
+| `MEMBER` | everyone else | view member list, view/edit own profile, confirm own data in a data review round |
+| `LEADER` | `AUTHENTIK_GROUP_LEADERSHIP` | + edit any member, change status, assign/remove roles, create, archive, reactivate; read the whole admin area — audit log, sync jobs, Google Group reconciliation, data review, app links, short links; create/retarget/delete a short link |
+| `ADMIN` | `AUTHENTIK_GROUP_ADMIN` | + retry failed sync jobs, force a full website sync, refresh and annotate the Google Group list, create/edit/reorder/delete app links, delete a computer, republish every short link, start a data review round |
 
 The admin area splits on read vs write: `LEADER` sees every admin page, `ADMIN` is what the mutations on them require. Short links are the one exception — a leader creates and retargets them, because they are made for events a leader is already running, and only the whole-store republish is `ADMIN`.
 

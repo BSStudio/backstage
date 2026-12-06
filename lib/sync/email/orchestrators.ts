@@ -4,7 +4,7 @@ import {
   NOT_CONFIGURED_REASON,
   WELCOME_EMAIL_DECLINED_REASON,
 } from "@/lib/sync-jobs";
-import type { WelcomeEmailOutcome } from "@/types";
+import type { EmailOutcome } from "@/types";
 import { runSyncJob, type SyncResult } from "../executor";
 
 export async function orchestrateSendWelcomeEmail(
@@ -25,8 +25,24 @@ export async function orchestrateSendWelcomeEmail(
   );
 }
 
+export async function orchestrateSendDataReviewEmail(
+  prisma: PrismaClient,
+  memberId: string,
+): Promise<SyncResult> {
+  return runSyncJob(
+    prisma,
+    {
+      target: "EMAIL",
+      operation: "SEND_DATA_REVIEW_EMAIL",
+      memberId,
+      payload: {},
+    },
+    isEmailConfigured() ? undefined : NOT_CONFIGURED_REASON,
+  );
+}
+
 // A skipped job resolves with a null result; a delivered one with the relay's answer.
-export function welcomeEmailOutcome(result: SyncResult): WelcomeEmailOutcome {
+export function emailOutcome(result: SyncResult): EmailOutcome {
   if (!result.success) return "failed";
   return result.result === null ? "skipped" : "sent";
 }

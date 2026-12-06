@@ -18,12 +18,18 @@ export interface OutgoingEmail {
   subject: string;
   html: string;
   text: string;
+  bcc?: string;
 }
 
 export interface EmailSendResult {
   messageId: string;
   /** The relay's own reply, e.g. `250 2.0.0 OK`. */
   response: string | null;
+}
+
+/** The studio's public point of contact, every letter's Reply-To. */
+export function contactAddress(): string | undefined {
+  return process.env.SMTP_CONTACT || undefined;
 }
 
 export function isEmailConfigured(): boolean {
@@ -48,7 +54,7 @@ function getConfig() {
     // A relay that accepts mail from this host by address needs no credentials, and an
     // empty `auth` would make nodemailer offer AUTH with an empty username.
     auth: user && pass ? { user, pass } : undefined,
-    contact: process.env.SMTP_CONTACT || undefined,
+    contact: contactAddress(),
   };
 }
 
@@ -73,12 +79,12 @@ export async function sendEmail(
 
   try {
     const info = await transport
-      .sendMail({ from, replyTo: contact, cc: contact, ...email })
+      .sendMail({ from, replyTo: contact, ...email })
       .catch((error: unknown) => {
         throw new EmailError((error as Error).message);
       });
 
-    // The Cc can be accepted while the member's own address is refused.
+    // A Bcc can be accepted while the member's own address is refused.
     const recipients = new Set(
       addressparser(email.to, { flatten: true }).map(addressOf),
     );

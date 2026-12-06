@@ -53,10 +53,13 @@ export async function generateMetadata({
 
 export default async function MemberDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ edit?: string | string[] }>;
 }) {
   const { id } = await params;
+  const { edit } = await searchParams;
   const actor = await pageActor();
   const canManage = canManageMembers(actor.role);
   const canSeeAuditLog = canViewAdminArea(actor.role);
@@ -134,6 +137,7 @@ export default async function MemberDetailPage({
             canChangeStatus={canManage}
             canManageRole={canManage}
             canArchive={canManage}
+            openEdit={edit === "1"}
           />
         )}
       </div>
