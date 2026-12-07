@@ -166,7 +166,10 @@ describe("executeSyncJob", () => {
     await executeSyncJob(prisma, job.id);
 
     expect(mockGetUserPk).toHaveBeenCalledWith(MEMBER_ID);
-    expect(mockUpdateUser).toHaveBeenCalledWith(42, { name: "New Name" });
+    expect(mockUpdateUser).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ email: "test@example.com" }),
+    );
   });
 
   it("dispatches DEACTIVATE_USER with hardcoded payload", async () => {

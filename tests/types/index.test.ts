@@ -8,6 +8,7 @@ import {
   formatSemester,
   formatTimestamp,
   formatTimestampDate,
+  formatTimestampTime,
   hasAuthentikAccount,
   isAlumniStatus,
   LOCAL_MEMBER_ID_PREFIX,
@@ -149,6 +150,15 @@ describe("formatTimestampDate", () => {
     expect(formatTimestampDate(new Date("2026-06-01T22:30:05Z"))).toBe(
       "2026. 06. 02.",
     );
+  });
+});
+
+// ─── formatTimestampTime ─────────────────────────────────────────────────────
+
+describe("formatTimestampTime", () => {
+  it("renders the time on the studio's clock, winter and summer", () => {
+    expect(formatTimestampTime(new Date("2026-12-06T13:35:00Z"))).toBe("14:35");
+    expect(formatTimestampTime(new Date("2026-07-06T12:35:00Z"))).toBe("14:35");
   });
 });
 

@@ -84,14 +84,14 @@ describe("createMemberAction", () => {
     mockCreateMember.mockRejectedValue(
       new ValidationError(
         { email: "taken" },
-        "Ezzel az email-címmel már van tag",
+        "Ezzel az email címmel már van tag",
       ),
     );
     const { createMemberAction } = await import("@/lib/actions/members");
     const result = await createMemberAction({});
     expect(result).toEqual({
       success: false,
-      error: "Ezzel az email-címmel már van tag",
+      error: "Ezzel az email címmel már van tag",
     });
   });
 

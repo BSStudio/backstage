@@ -14,6 +14,7 @@ vi.mock("@/lib/google/groups", () => ({
 import {
   orchestrateAddToAlumniGroup,
   orchestrateAddToGoogleGroup,
+  orchestrateRemoveFromAlumniGroup,
   orchestrateRemoveFromGoogleGroup,
 } from "@/lib/sync/google/orchestrators";
 import { NOT_CONFIGURED_REASON } from "@/lib/sync-jobs";
@@ -147,6 +148,57 @@ describe("orchestrateAddToAlumniGroup", () => {
       where: { memberId: MEMBER_ID },
     });
     expect(job).toMatchObject({ status: "SKIPPED", attempts: 0 });
+  });
+});
+
+describe("orchestrateRemoveFromAlumniGroup", () => {
+  it("targets the alumni list", async () => {
+    const prisma = getTestPrisma();
+
+    const result = await orchestrateRemoveFromAlumniGroup(
+      prisma,
+      MEMBER_ID,
+      EMAIL,
+    );
+
+    expect(result).toEqual({ success: true, result: { removed: true } });
+    expect(mockRemoveGroupMember).toHaveBeenCalledWith(
+      EMAIL,
+      "alumni@example.com",
+    );
+
+    const job = await prisma.syncJob.findFirst({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(job).toMatchObject({
+      target: "GOOGLE_GROUP",
+      operation: "REMOVE_FROM_GROUP",
+      status: "SUCCESS",
+      payload: { email: EMAIL, groupEmail: "alumni@example.com" },
+    });
+  });
+
+  it("skips when no alumni list is configured", async () => {
+    const prisma = getTestPrisma();
+    vi.stubEnv("GOOGLE_ALUMNI_GROUP_EMAIL", "");
+
+    const result = await orchestrateRemoveFromAlumniGroup(
+      prisma,
+      MEMBER_ID,
+      EMAIL,
+    );
+
+    expect(result).toEqual({ success: true, result: null });
+    expect(mockRemoveGroupMember).not.toHaveBeenCalled();
+
+    const job = await prisma.syncJob.findFirst({
+      where: { memberId: MEMBER_ID },
+    });
+    expect(job).toMatchObject({
+      status: "SKIPPED",
+      attempts: 0,
+      result: { reason: NOT_CONFIGURED_REASON },
+    });
   });
 });
 

@@ -6,7 +6,7 @@
 
 `GET /api/members/[id]` — member with `leadershipRole` and full `timeline` (newest first).
 
-`PATCH /api/members/[id]` — members may edit themselves, leaders/admins anyone. Status **and email** changes require leader/admin. `mobile` may be cleared only on a member with no Authentik account. Timeline entry only on status change.
+`PATCH /api/members/[id]` — members may edit themselves, leaders/admins anyone. Status **and email** changes require leader/admin; a member changes their own email by confirming the new address, through Server Actions with no REST route — see [Architectural decisions](decisions.md). `mobile` may be cleared only on a member with no Authentik account. Timeline entry only on status change.
 
 `DELETE /api/members/[id]` — soft archive (leader/admin): sets `archived` + `archivedAt`. `?removeFromGoogleGroup=true` also takes the member off the mailing list; anything else leaves the address in place. A query parameter because a DELETE body is undefined territory that proxies drop. Archiving is undone by `reactivateMemberAction`, a Server Action with no REST route of its own — nothing outside Backstage reactivates anybody, and DELETE was only ever a route because it is the natural verb for the archive. A second archive answers 200 having changed nothing, except `?removeFromGoogleGroup=true`, which still takes the address off the list — see [Architectural decisions](decisions.md).
 

@@ -65,6 +65,20 @@ export async function orchestrateAddToAlumniGroup(
   );
 }
 
+export async function orchestrateRemoveFromAlumniGroup(
+  prisma: PrismaClient,
+  memberId: string,
+  email: string,
+): Promise<SyncResult> {
+  return runGoogleGroupJob(
+    prisma,
+    memberId,
+    "REMOVE_FROM_GROUP",
+    email,
+    getAlumniGroupEmail(),
+  );
+}
+
 export async function orchestrateRemoveFromGoogleGroup(
   prisma: PrismaClient,
   memberId: string,

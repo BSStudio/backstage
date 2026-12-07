@@ -7,8 +7,8 @@ function required(message: string) {
 
 const emailError: z.core.$ZodErrorMap = (issue) =>
   issue.input === ""
-    ? "Az email-cím megadása kötelező"
-    : "Érvénytelen email-cím";
+    ? "Az email cím megadása kötelező"
+    : "Érvénytelen email cím";
 
 const emailField = z
   .string({ error: emailError })
@@ -68,6 +68,13 @@ export const UpdateMemberSchema = z.object({
   status: z
     .enum(MEMBERSHIP_STATUSES, { error: "Érvénytelen státusz" })
     .optional(),
+});
+
+export const RequestEmailChangeSchema = z.object({ email: emailField });
+
+export const ConfirmEmailChangeSchema = z.object({
+  addNewToGroup: z.boolean(),
+  removeOldFromGroup: z.boolean(),
 });
 
 export const AssignRoleSchema = z.object({

@@ -47,6 +47,7 @@ afterEach(async () => {
   await prisma.syncJob.deleteMany();
   await prisma.googleGroupEntry.deleteMany();
   await prisma.cardDAVToken.deleteMany();
+  await prisma.emailChangeRequest.deleteMany();
   await prisma.appLink.deleteMany();
   await prisma.shortLink.deleteMany();
   await prisma.computer.deleteMany();

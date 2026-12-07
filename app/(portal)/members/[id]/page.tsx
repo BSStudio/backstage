@@ -23,10 +23,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AUDIT_ACTION_LABELS, AUDIT_ACTION_VARIANT } from "@/lib/audit";
+import { isEmailConfigured } from "@/lib/email/smtp";
 import { canManageMembers, canViewAdminArea } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { listMemberAuditLogs } from "@/lib/services/audit";
 import { listCardDavTokens } from "@/lib/services/carddav";
+import { getEmailChangeRequest } from "@/lib/services/email-change";
 import { findMember, listAuthentikGroups } from "@/lib/services/members";
 import { pageActor } from "@/lib/session";
 import {
@@ -77,6 +79,11 @@ export default async function MemberDetailPage({
   const auditLogs = canSeeAuditLog
     ? await listMemberAuditLogs(prisma, actor, id)
     : [];
+
+  const emailChange =
+    isSelf && !canManage && isEmailConfigured()
+      ? { pending: await getEmailChangeRequest(prisma, actor) }
+      : null;
 
   const cardDavDevices = canEdit
     ? await listCardDavTokens(prisma, actor, id)
@@ -133,6 +140,7 @@ export default async function MemberDetailPage({
                 : null
             }
             authentikGroups={authentikGroups}
+            emailChange={emailChange}
             canChangeEmail={canManage}
             canChangeStatus={canManage}
             canManageRole={canManage}

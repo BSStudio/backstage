@@ -500,7 +500,7 @@ describe("createMember", () => {
 
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).details).toMatchObject({
-      properties: { email: { errors: ["Az email-cím megadása kötelező"] } },
+      properties: { email: { errors: ["Az email cím megadása kötelező"] } },
     });
   });
 
@@ -530,7 +530,7 @@ describe("createMember", () => {
 
     expect(error).toBeInstanceOf(ValidationError);
     expect((error as ValidationError).details).toMatchObject({
-      properties: { email: { errors: ["Az email-cím megadása kötelező"] } },
+      properties: { email: { errors: ["Az email cím megadása kötelező"] } },
     });
   });
 
@@ -560,8 +560,8 @@ describe("createMember", () => {
       ),
     ).rejects.toMatchObject({
       name: "ValidationError",
-      details: { email: "Ezzel az email-címmel már van tag" },
-      userMessage: "Ezzel az email-címmel már van tag",
+      details: { email: "Ezzel az email címmel már van tag" },
+      userMessage: "Ezzel az email címmel már van tag",
     });
 
     expect(mockCreateAuthentikUser).not.toHaveBeenCalled();
@@ -582,7 +582,7 @@ describe("createMember", () => {
       ),
     ).rejects.toMatchObject({
       name: "ValidationError",
-      details: { email: "Ezzel az email-címmel már van tag" },
+      details: { email: "Ezzel az email címmel már van tag" },
     });
 
     expect(mockCreateAuthentikUser).not.toHaveBeenCalled();
@@ -974,8 +974,8 @@ describe("updateMember", () => {
       updateMember(prisma, MEMBER_ID, { email: "actor@test.com" }, ACTOR),
     ).rejects.toMatchObject({
       name: "ValidationError",
-      details: { email: "Ezzel az email-címmel már van tag" },
-      userMessage: "Ezzel az email-címmel már van tag",
+      details: { email: "Ezzel az email címmel már van tag" },
+      userMessage: "Ezzel az email címmel már van tag",
     });
   });
 
@@ -985,8 +985,24 @@ describe("updateMember", () => {
       updateMember(prisma, MEMBER_ID, { email: "Actor@Test.com" }, ACTOR),
     ).rejects.toMatchObject({
       name: "ValidationError",
-      details: { email: "Ezzel az email-címmel már van tag" },
+      details: { email: "Ezzel az email címmel már van tag" },
     });
+  });
+
+  it("does not read an underscore in an email as a wildcard", async () => {
+    const prisma = getTestPrisma();
+
+    const { member } = await updateMember(
+      prisma,
+      MEMBER_ID,
+      { email: "act_r@test.com" },
+      ACTOR,
+    );
+
+    expect(member.email).toBe("act_r@test.com");
+    await expect(
+      updateMember(prisma, ACTOR.id, { email: "ACT_R@test.com" }, ACTOR),
+    ).rejects.toThrow(ValidationError);
   });
 
   it("refuses an email an archived member holds", async () => {
@@ -1006,7 +1022,7 @@ describe("updateMember", () => {
       updateMember(prisma, MEMBER_ID, { email: "gone@test.com" }, ACTOR),
     ).rejects.toMatchObject({
       name: "ValidationError",
-      details: { email: "Ezzel az email-címmel már van tag" },
+      details: { email: "Ezzel az email címmel már van tag" },
     });
   });
 

@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import type { MembershipStatus } from "@/app/generated/prisma/client";
 import {
   type ActionResult,
   mapActionError,
   UNAUTHORIZED,
 } from "@/lib/actions/result";
+import { revalidateMembers } from "@/lib/actions/revalidate";
 import prisma from "@/lib/prisma";
 import {
   type ArchiveOptions,
@@ -22,20 +22,6 @@ import {
 import { sessionActor } from "@/lib/session";
 
 // ─── Actions ─────────────────────────────────────────────────────────────────
-
-// Every list is a slice of the same rows and a mutation can move a member between them,
-// so all four are refreshed rather than each caller guessing which ones it touched.
-const MEMBER_LIST_PATHS = [
-  "/members",
-  "/members/alumni",
-  "/members/archived",
-  "/members/leadership",
-];
-
-function revalidateMembers(...ids: string[]): void {
-  for (const path of MEMBER_LIST_PATHS) revalidatePath(path);
-  for (const id of ids) revalidatePath(`/members/${id}`);
-}
 
 export async function createMemberAction(
   input: Record<string, unknown>,

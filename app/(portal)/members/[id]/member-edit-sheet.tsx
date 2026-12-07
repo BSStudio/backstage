@@ -32,7 +32,13 @@ import {
   MEMBERSHIP_STATUS_LABELS,
   MEMBERSHIP_STATUSES,
 } from "@/types";
-import type { AuthentikGroupOption, MemberData, RoleData } from "./types";
+import { EmailChangeSection } from "./email-change-section";
+import type {
+  AuthentikGroupOption,
+  EmailChangeData,
+  MemberData,
+  RoleData,
+} from "./types";
 
 const STATUS_OPTIONS: FieldOption<MembershipStatus>[] = MEMBERSHIP_STATUSES.map(
   (status) => ({
@@ -45,6 +51,7 @@ type EditProps = {
   member: MemberData;
   currentRole: RoleData;
   authentikGroups: AuthentikGroupOption[];
+  emailChange: EmailChangeData;
   canChangeEmail: boolean;
   canChangeStatus: boolean;
   canManageRole: boolean;
@@ -78,6 +85,7 @@ function EditForms({
   member,
   currentRole,
   authentikGroups,
+  emailChange,
   canChangeEmail,
   canChangeStatus,
   canManageRole,
@@ -226,6 +234,16 @@ function EditForms({
           </profileForm.AppForm>
         </SheetFooter>
       </form>
+
+      {emailChange && (
+        <>
+          <Separator />
+          <EmailChangeSection
+            currentEmail={member.email}
+            pending={emailChange.pending}
+          />
+        </>
+      )}
 
       {canManageRole && (
         <>

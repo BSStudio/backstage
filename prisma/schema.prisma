@@ -141,6 +141,7 @@ model Member {
   syncJobs            SyncJob[]
   googleGroupEntries  GoogleGroupEntry[]
   cardDavTokens       CardDAVToken[]
+  emailChangeRequest  EmailChangeRequest?
 }
 
 // ─── Leadership ───────────────────────────────────────────────────────────────
@@ -230,6 +231,19 @@ model CardDAVToken {
   lastUsedAt  DateTime?
 
   @@index([memberId])
+}
+
+// ─── Email Change ─────────────────────────────────────────────────────────────
+
+// A member's own request for a new address. Member.email does not move until the new
+// mailbox confirms it; a newer request replaces this one.
+model EmailChangeRequest {
+  memberId   String    @id
+  member     Member    @relation(fields: [memberId], references: [id])
+  email      String
+  tokenHash  String    @unique // SHA-256 of 256 random bits, as for CardDAVToken
+  expiresAt  DateTime
+  createdAt  DateTime  @default(now())
 }
 
 // ─── App Links ────────────────────────────────────────────────────────────────

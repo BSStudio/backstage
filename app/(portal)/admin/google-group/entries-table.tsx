@@ -113,7 +113,7 @@ export function EntriesTable({
                   className="-ml-2 h-8"
                   onClick={() => toggleSort("email")}
                 >
-                  Email-cím
+                  Email cím
                   <SortIcon sorted={sortedState("email")} />
                 </Button>
               </TableHead>
