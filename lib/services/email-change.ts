@@ -261,7 +261,7 @@ export async function confirmEmailChange(
 
   // A leader may have set it in the meantime.
   if (email.toLowerCase() === member.email.toLowerCase()) {
-    await cancelEmailChange(prisma, actor);
+    await prisma.emailChangeRequest.deleteMany({ where: { tokenHash } });
     return { member, syncErrors: [] };
   }
   await ensureEmailIsFree(prisma, email, member.id);
