@@ -28,7 +28,7 @@ describe("renderEmailChanged", () => {
   it("tells a member who did not ask for it to reply", () => {
     const flat = renderEmailChanged(INPUT).text.replace(/\s+/g, " ");
 
-    expect(flat).toContain("Nem te voltál? Válaszolj erre a levélre");
+    expect(flat).toContain("Nem te kérted? Válaszolj erre a levélre");
   });
 });
 

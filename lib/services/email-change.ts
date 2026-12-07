@@ -5,7 +5,6 @@ import type {
   PrismaClient,
 } from "@/app/generated/prisma/client";
 import { absoluteAppUrl } from "@/lib/app-url";
-import { renderEmailChanged } from "@/lib/email/email-changed";
 import { renderEmailConfirmation } from "@/lib/email/email-confirmation";
 import { isEmailConfigured, sendEmail } from "@/lib/email/smtp";
 import {
@@ -27,7 +26,7 @@ import {
   ConfirmEmailChangeSchema,
   RequestEmailChangeSchema,
 } from "@/lib/services/member-schemas";
-import { ensureEmailIsFree } from "@/lib/services/members";
+import { ensureEmailIsFree, notifyOldEmail } from "@/lib/services/members";
 import {
   buildAuthentikAttributes,
   orchestrateUpdateAttributes,
@@ -294,15 +293,7 @@ export async function confirmEmailChange(
     ...(await updateMailingLists(prisma, updated, member.email, parsed.data)),
   ];
 
-  // The member cannot act on a failure here, so it is not a sync error.
-  try {
-    await sendEmail({
-      to: member.email,
-      ...renderEmailChanged({ firstName: updated.firstName, email }),
-    });
-  } catch (error) {
-    captureServiceError(error);
-  }
+  await notifyOldEmail(member.email, updated);
 
   return { member: updated, syncErrors: collectSyncErrors(results) };
 }

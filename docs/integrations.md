@@ -92,7 +92,7 @@ Cloudflare-side setup is instance configuration nothing in the app can detect, l
 
 A relay can accept the session and still refuse a recipient, and with a `Bcc` on the message the address it accepted may not be the member's. So a send succeeds only when the member's own address is in `accepted` — otherwise the job records a success for a message nobody it was meant for received. The relay's own answer (`250 2.0.0 OK`) is what the `SyncJob` stores.
 
-**The two letters of a self-service email change are not sync jobs.** `lib/services/email-change.ts` sends them itself, with no `Bcc`, and reports a failed send to Sentry. `email-confirmation.tsx` takes the confirmation link to the new address, and a failed send refuses the request. `email-changed.tsx` tells the old address once the change is confirmed, and a failed send changes nothing for the member. Why they are sent directly is under [Architectural decisions](decisions.md).
+**The two letters of an email change are not sync jobs.** The services send them directly, with no `Bcc`, and report a failed send to Sentry. `email-confirmation.tsx` takes the confirmation link of a self-service change to the new address, and a failed send refuses the request. `email-changed.tsx` tells the old address once the change is made, whether the member confirmed it or a leader made it, and a failed send changes nothing. A leader changing the address of an archived member or one with no Authentik account sends nothing. Why they are sent directly is under [Architectural decisions](decisions.md).
 
 ## Sync architecture
 

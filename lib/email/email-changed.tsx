@@ -45,8 +45,8 @@ function EmailChanged({ firstName, email }: EmailChangedInput) {
           <strong>Szia {firstName}!</strong>
         </p>
         <p>
-          Megerősítetted az új email címedet, így a Backstage-en mostantól ez
-          szerepel: <strong>{email}</strong>
+          Módosult az email címed, a Backstage-en mostantól ez szerepel:{" "}
+          <strong>{email}</strong>
         </p>
         <p style={{ marginBottom: 0 }}>
           A stúdió többi rendszere is megkapja az új címedet, de lehet, hogy
@@ -54,7 +54,7 @@ function EmailChanged({ firstName, email }: EmailChangedInput) {
           <strong>kijelentkezel, majd újra belépsz</strong>.
         </p>
         <InfoBox>
-          Nem te voltál? Válaszolj erre a levélre, és segítünk visszaállítani a
+          Nem te kérted? Válaszolj erre a levélre, és segítünk visszaállítani a
           régi címedet.
         </InfoBox>
       </Prose>

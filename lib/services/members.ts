@@ -1,11 +1,15 @@
 import { z } from "zod";
 import type {
+  Member,
   MembershipStatus,
   Prisma,
   PrismaClient,
 } from "@/app/generated/prisma/client";
 import { isActiveDirectoryConfigured } from "@/lib/active-directory/config";
+import { renderEmailChanged } from "@/lib/email/email-changed";
+import { isEmailConfigured, sendEmail } from "@/lib/email/smtp";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
+import { captureServiceError } from "@/lib/observability/capture";
 import {
   type Actor,
   canManageMembers,
@@ -44,7 +48,7 @@ import {
   orchestrateRemoveFromGoogleGroup,
 } from "@/lib/sync/google/orchestrators";
 import { orchestrateSyncWebsiteMember } from "@/lib/sync/website/orchestrators";
-import { currentSemester, isAlumniStatus } from "@/types";
+import { currentSemester, hasAuthentikAccount, isAlumniStatus } from "@/types";
 
 export type {
   AssignRoleInput,
@@ -142,6 +146,21 @@ export async function ensureEmailIsFree(
   if (taken) {
     const message = "Ezzel az email címmel már van tag";
     throw new ValidationError({ email: message }, message);
+  }
+}
+
+export async function notifyOldEmail(
+  oldEmail: string,
+  { firstName, email }: Member,
+) {
+  // Nobody can act on a failure here, so it is not a sync error.
+  try {
+    await sendEmail({
+      to: oldEmail,
+      ...renderEmailChanged({ firstName, email }),
+    });
+  } catch (error) {
+    captureServiceError(error);
   }
 }
 
@@ -487,6 +506,15 @@ export async function updateMember(
   );
   if (directoryFieldChanged) {
     results.push(await orchestrateSyncActiveDirectoryUser(prisma, member.id));
+  }
+
+  if (
+    emailChanging &&
+    isEmailConfigured() &&
+    hasAuthentikAccount(member.id) &&
+    !member.archived
+  ) {
+    await notifyOldEmail(member.email, updated);
   }
 
   return { member: updated, syncErrors: collectSyncErrors(results) };
