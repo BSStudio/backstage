@@ -323,9 +323,7 @@ describe("requestEmailChange", () => {
     for (let i = 0; i < 5; i++) await request(NEW_EMAIL);
 
     await expect(request(NEW_EMAIL)).rejects.toMatchObject({
-      userMessage: expect.stringMatching(
-        /^Túl sok próbálkozás, próbáld újra \d+ perc múlva$/,
-      ),
+      userMessage: "Túl sok próbálkozás, próbáld újra 60 perc múlva",
     });
     expect(mockSendEmail).toHaveBeenCalledTimes(5);
   });

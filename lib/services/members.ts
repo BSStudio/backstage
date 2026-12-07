@@ -131,7 +131,11 @@ export async function ensureEmailIsFree(
 ) {
   const taken = await prisma.member.count({
     where: {
-      email: { equals: email, mode: "insensitive" },
+      // Insensitive `equals` is an ILIKE, so an unescaped `_` would match any character.
+      email: {
+        equals: email.replace(/[\\%_]/g, "\\$&"),
+        mode: "insensitive",
+      },
       id: { not: exceptMemberId },
     },
   });

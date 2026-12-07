@@ -989,6 +989,22 @@ describe("updateMember", () => {
     });
   });
 
+  it("does not read an underscore in an email as a wildcard", async () => {
+    const prisma = getTestPrisma();
+
+    const { member } = await updateMember(
+      prisma,
+      MEMBER_ID,
+      { email: "act_r@test.com" },
+      ACTOR,
+    );
+
+    expect(member.email).toBe("act_r@test.com");
+    await expect(
+      updateMember(prisma, ACTOR.id, { email: "ACT_R@test.com" }, ACTOR),
+    ).rejects.toThrow(ValidationError);
+  });
+
   it("refuses an email an archived member holds", async () => {
     const prisma = getTestPrisma();
     await prisma.member.create({
