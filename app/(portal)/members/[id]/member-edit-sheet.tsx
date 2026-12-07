@@ -7,6 +7,7 @@ import { useTransition } from "react";
 import { toast } from "sonner";
 import type { MembershipStatus } from "@/app/generated/prisma/client";
 import { type FieldOption, useAppForm } from "@/components/form";
+import { statusChangeEffects } from "@/components/status-change-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -221,7 +222,11 @@ function EditForms({
         {canChangeStatus && (
           <profileForm.AppField name="status">
             {(field) => (
-              <field.SelectField label="Státusz" options={STATUS_OPTIONS} />
+              <field.SelectField
+                label="Státusz"
+                options={STATUS_OPTIONS}
+                hint={statusChangeEffects([member.status], field.state.value)}
+              />
             )}
           </profileForm.AppField>
         )}

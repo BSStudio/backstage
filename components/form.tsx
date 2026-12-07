@@ -152,14 +152,21 @@ function TextField({
 function SelectField<T extends string>({
   label,
   options,
+  hint,
 }: {
   label: string;
   options: FieldOption<T>[];
+  hint?: React.ReactNode;
 }) {
   const field = useFieldContext<T>();
   const errors = useFieldErrors();
   const handleBlur = useBlurHandler();
   const errorId = `${field.name}-error`;
+  const hintId = `${field.name}-hint`;
+  const describedBy =
+    [hint ? hintId : null, errors.length > 0 ? errorId : null]
+      .filter(Boolean)
+      .join(" ") || undefined;
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -172,7 +179,7 @@ function SelectField<T extends string>({
           id={field.name}
           onBlur={handleBlur}
           aria-invalid={errors.length > 0}
-          aria-describedby={errors.length > 0 ? errorId : undefined}
+          aria-describedby={describedBy}
         >
           <SelectValue />
         </SelectTrigger>
@@ -184,6 +191,11 @@ function SelectField<T extends string>({
           ))}
         </SelectContent>
       </Select>
+      {hint && (
+        <p id={hintId} className="text-muted-foreground text-xs">
+          {hint}
+        </p>
+      )}
       <FieldErrors id={errorId} messages={errors} />
     </div>
   );
