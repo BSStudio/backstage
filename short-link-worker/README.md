@@ -8,22 +8,20 @@ Plain JavaScript on purpose. The repository's `tsconfig.json` includes `**/*.ts`
 
 ## Cloudflare setup, once
 
-None of this lives in the repository, and nothing in the app can detect that it is missing.
+`wrangler.jsonc` names the namespace, the dataset and the route; the rest is set in Cloudflare, and nothing in the app can detect that it is missing.
 
-1. **KV namespace.** Create one, then put its id into `kv_namespaces[0].id` in `wrangler.jsonc` — it ships as `REPLACE_WITH_KV_NAMESPACE_ID` and the first deploy fails until it is filled in. The id is an opaque identifier, not a credential; it is useless without an API token.
+1. **KV namespace.** Its id is in two places that have to match: `wrangler.jsonc`, which the worker reads links from, and `CLOUDFLARE_KV_NAMESPACE_ID`, which Backstage publishes them to. The id is an opaque identifier, not a credential; it is useless without an API token.
 2. **Analytics Engine dataset.** Nothing to create — the dataset named in `wrangler.jsonc` appears the first time the worker writes to it.
 3. **Route.** The `routes` entry in `wrangler.jsonc`, `bsstudio.hu/s/*`, attaches the worker to the website's own domain, so that record has to be proxied through Cloudflare. Only requests under `/s/` run the worker; the rest of the site goes to its origin as before and does not count against Workers usage. A website page under `/s/` becomes unreachable. The prefix is also `PREFIX` in `index.js` and the path of `SHORT_LINK_BASE_URL` in Backstage, so the three change together.
-4. **Workers Builds.** Connect the Cloudflare account to this repository, set the worker's **root directory** to `short-link-worker/`, and set **build watch paths** to the same, so a push that touches nothing here does not redeploy. No API token is needed anywhere in GitHub — Cloudflare pulls the repository itself, which is the whole reason this is not a workflow.
+4. **Workers Builds.** Connect the `bss-short-links` worker to this repository, set its **root directory** to `short-link-worker/` and its **build watch paths** to `short-link-worker/*`, so a push that touches nothing here does not redeploy. Set the build variable `SKIP_DEPENDENCY_INSTALL` to `1`, since the worker has no dependencies, and turn off **Enable Preview Builds** under **Branch control**, or other branches are built too. No API token is needed anywhere in GitHub — Cloudflare pulls the repository itself, which is the whole reason this is not a workflow.
 
-Backstage needs its own, narrower token — **Workers KV Storage: Edit** on that namespace plus **Account Analytics: Read** — in `CLOUDFLARE_API_TOKEN` in its environment, beside `CLOUDFLARE_KV_NAMESPACE_ID` and `CLOUDFLARE_ANALYTICS_DATASET`. See `.env.example`.
+Backstage needs its own, narrower token — **Workers KV Storage: Edit** plus **Account Analytics: Read** — in `CLOUDFLARE_API_TOKEN` in its environment, beside `CLOUDFLARE_KV_NAMESPACE_ID` and `CLOUDFLARE_ANALYTICS_DATASET`. See `.env.example`.
 
 ## Deploying
 
 Cloudflare Workers Builds watches this directory and deploys on a push to `main`. There is no workflow and no deploy token in GitHub: a workflow would need an API token with Workers Scripts: Edit, which is far broader than the KV-only token Backstage holds, and Cloudflare can read the repository on its own.
 
 A build that fails leaves the previous version serving, so a broken config means the update does not land rather than the redirect breaking.
-
-Known wart: dashboard-connected workers also run a preview build on non-production branches, and those builds ignore the root directory and watch paths — so an unrelated pull request can show a build here. It deploys nothing.
 
 To deploy by hand, with a token in your own environment that has Workers Scripts: Edit on the account and Workers Routes: Edit on the `bsstudio.hu` zone, since the deploy attaches the route:
 
