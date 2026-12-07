@@ -62,8 +62,7 @@ export function MembersTable({
   >(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveData, setArchiveData] = useState<{
-    ids: string[];
-    count: number;
+    members: MemberRow[];
     reset: () => void;
   } | null>(null);
 
@@ -94,7 +93,8 @@ export function MembersTable({
 
   function handleArchiveConfirm(removeFromGoogleGroup: boolean) {
     if (!archiveData) return;
-    const { ids, reset } = archiveData;
+    const { reset } = archiveData;
+    const ids = archiveData.members.map((m) => m.id);
     setArchiveOpen(false);
     setPendingAction("archive");
     startTransition(async () => {
@@ -169,8 +169,7 @@ export function MembersTable({
                       disabled={isPending}
                       onClick={() => {
                         setArchiveData({
-                          ids: selectedRows.map((r) => r.id),
-                          count: selectedCount,
+                          members: selectedRows,
                           reset: resetSelection,
                         });
                         setArchiveOpen(true);
@@ -191,7 +190,7 @@ export function MembersTable({
       <ArchiveDialog
         open={archiveOpen}
         onOpenChange={setArchiveOpen}
-        description={`Biztosan archiválod a kijelölt ${archiveData?.count} tagot?`}
+        members={archiveData?.members ?? []}
         onConfirm={handleArchiveConfirm}
       />
     </>

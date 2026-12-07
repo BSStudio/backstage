@@ -38,7 +38,7 @@ The edge half is instance configuration nothing in the app can detect, like Auth
 
 Reactivation re-adds the status group even though archiving never removed it, because the Authentik account may have been tidied up by hand in between and `add_user` is idempotent. That is cleanup; the leadership groups are a decision, which is why they are not in the same list.
 
-The archive keeps one exception: `?removeFromGoogleGroup=true` runs on an already archived member. The checkbox defaults to off and the archive button is gone once a member is archived, so a leader who left it unchecked would otherwise have no way back to the removal but the reconciliation page.
+The archive keeps one exception: `?removeFromGoogleGroup=true` runs on an already archived member. The archive button is gone once a member is archived, so a leader who unticked the checkbox would otherwise have no way back to the removal but the reconciliation page.
 
 **No REST routes for admin resources.** Sync jobs, the audit log and the Google Group reconciliation are read through their services from server components; mutations go through Server Actions. No external consumer exists, so an HTTP API would be surface area for nothing.
 
