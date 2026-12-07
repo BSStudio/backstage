@@ -14,6 +14,7 @@ Sentry (`@sentry/nextjs`): errors, logs and traces, no session replay. There is 
 | --- | --- |
 | FAILED `SyncJob` | `captureSyncJobFailure` in `executeSyncJob` |
 | Unhandled service errors behind a 500 | `captureServiceError` in `mapServiceError` |
+| A self-service email change letter that could not be sent | `captureServiceError` in `lib/services/email-change.ts` |
 | Server render errors and rethrowing Server Actions | `onRequestError` in `instrumentation.ts` |
 | Client render errors | `app/global-error.tsx` |
 

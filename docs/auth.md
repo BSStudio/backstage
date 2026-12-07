@@ -35,7 +35,7 @@ The proxy only sees whether a cookie *exists*. `requireAuth()` is what rejects o
 
 | Role | Derived from | Can |
 | --- | --- | --- |
-| `MEMBER` | everyone else | view member list, view/edit own profile, confirm own data in a data review round |
+| `MEMBER` | everyone else | view member list, view/edit own profile, change own email by confirming the new address, confirm own data in a data review round |
 | `LEADER` | `AUTHENTIK_GROUP_LEADERSHIP` | + edit any member, change status, assign/remove roles, create, archive, reactivate; read the whole admin area — audit log, sync jobs, Google Group reconciliation, data review, app links, short links; create/retarget/delete a short link |
 | `ADMIN` | `AUTHENTIK_GROUP_ADMIN` | + retry failed sync jobs, force a full website sync, refresh and annotate the Google Group list, create/edit/reorder/delete app links, delete a computer, republish every short link, start a data review round |
 
@@ -55,7 +55,7 @@ It lives **outside** `lib/session.ts` on purpose. Login and client-credentials t
 
 ## CardDAV access
 
-A phone's CardDAV client cannot fetch an Authentik token, so `/api/carddav` authenticates with HTTP Basic against per-device tokens. `authenticateCardDavToken` hashes what arrives and looks the digest up on a unique index. The **username is ignored**: the token is the whole credential, and checking an address would break every device a member owns the day a leader corrects their email. An archived member's tokens stop working.
+A phone's CardDAV client cannot fetch an Authentik token, so `/api/carddav` authenticates with HTTP Basic against per-device tokens. `authenticateCardDavToken` hashes what arrives and looks the digest up on a unique index. The **username is ignored**: the token is the whole credential, and checking an address would break every device a member owns the day their email changes. An archived member's tokens stop working.
 
 Like `lib/api-client-auth.ts`, this sits outside `lib/session.ts` — a different credential on a different boundary, which in the shared helpers would become a valid credential everywhere.
 
