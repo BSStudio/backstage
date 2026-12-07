@@ -11,6 +11,7 @@ async function readMember(prisma: PrismaClient, memberId: string) {
       id: true,
       firstName: true,
       lastName: true,
+      email: true,
       mobile: true,
       avatarUrl: true,
     },
@@ -24,20 +25,15 @@ export const authentikHandlers: OperationHandlers = {
   CREATE_USER: (payload) =>
     createUser(payload as Parameters<typeof createUser>[0]),
 
-  // Authentik replaces `attributes` wholesale, and a retried payload may predate newer values
-  // or the DN.
-  UPDATE_USER: async (payload, memberId, prisma) => {
+  // A retried payload may predate newer values or the DN, so the member row is sent instead.
+  UPDATE_USER: async (_payload, memberId, prisma) => {
     const pk = await getUserPk(memberId);
-    const data =
-      "attributes" in payload
-        ? {
-            ...payload,
-            attributes: buildAuthentikAttributes(
-              await readMember(prisma, memberId),
-            ),
-          }
-        : payload;
-    return updateUser(pk, data as Parameters<typeof updateUser>[1]);
+    const member = await readMember(prisma, memberId);
+    return updateUser(pk, {
+      name: `${member.firstName} ${member.lastName}`.trim(),
+      email: member.email,
+      attributes: buildAuthentikAttributes(member),
+    });
   },
 
   DEACTIVATE_USER: async (_payload, memberId) => {

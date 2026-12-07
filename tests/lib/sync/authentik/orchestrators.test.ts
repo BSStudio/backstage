@@ -161,7 +161,7 @@ describe("orchestrateUpdateAttributes", () => {
     expect(jobs[0].status).toBe("SUCCESS");
   });
 
-  it("rebuilds the attributes from the member row, so a stale retry keeps the DN", async () => {
+  it("sends the member row rather than the payload, so a stale retry keeps the DN and the email", async () => {
     const prisma = getTestPrisma();
     mockUpdateUser.mockResolvedValue({ pk: 42 });
     const job = await prisma.syncJob.create({
@@ -171,6 +171,7 @@ describe("orchestrateUpdateAttributes", () => {
         memberId: MEMBER_ID,
         payload: {
           name: "Old Name",
+          email: "old@test.com",
           attributes: { first_name: "Old", last_name: "Name" },
         },
         status: "FAILED",
@@ -181,7 +182,8 @@ describe("orchestrateUpdateAttributes", () => {
     await executeSyncJob(prisma, job.id);
 
     expect(mockUpdateUser).toHaveBeenCalledWith(42, {
-      name: "Old Name",
+      name: "Test Member",
+      email: "test@example.com",
       attributes: {
         first_name: "Test",
         last_name: "Member",
