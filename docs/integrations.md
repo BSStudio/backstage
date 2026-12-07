@@ -124,7 +124,7 @@ Email specifics: two operations on the `EMAIL` target. `SEND_WELCOME_EMAIL` is c
 
 ## Google Group reconciliation
 
-`/admin/google-group`. "Lista frissítése" reads the group live and rebuilds `GoogleGroupEntry`: addresses no longer on the list are deleted, matched ones are linked to their member, hand-set states and notes survive. There is no upload step — that was the pre-API design.
+`/admin/google-group`. "Lista beolvasása" reads the group live and rebuilds `GoogleGroupEntry`: addresses no longer on the list are deleted, matched ones are linked to their member, hand-set states and notes survive. There is no upload step — that was the pre-API design.
 
 Each refresh writes a `GOOGLE_GROUP_SYNCED` audit entry carrying `{ addresses: { old, new } }`, and that entry **is** the "last read" timestamp the page shows. Nothing else records when a read happened, and a column would duplicate the same fact.
 

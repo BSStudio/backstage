@@ -26,7 +26,7 @@ export function RefreshButton() {
   return (
     <Button disabled={isPending} onClick={handleClick}>
       <RefreshCw className={`mr-2 size-4 ${isPending ? "animate-spin" : ""}`} />
-      Lista frissítése
+      Lista beolvasása
     </Button>
   );
 }

@@ -5,7 +5,7 @@ import type { CatalogueEntry } from "./components";
 const STUDIO_LINKS: CatalogueEntry[] = [
   { icon: "🌐", name: "BSS Web", url: "https://bsstudio.hu" },
   { icon: "📝", name: "BSS Wiki", url: "https://wiki.bsstudio.hu" },
-  { icon: "🔑", name: "Autentik", url: "https://login.bsstudio.hu" },
+  { icon: "🔑", name: "Authentik", url: "https://login.bsstudio.hu" },
   { icon: "📋", name: "Planka", url: "https://planka.bsstudio.hu" },
   { icon: "✉️", name: "Felkérések", url: "https://felkeres.bsstudio.hu" },
   { icon: "💬", name: "Mattermost", url: "https://mattermost.bsstudio.hu" },
