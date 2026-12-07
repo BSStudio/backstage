@@ -8,6 +8,17 @@ import { toast } from "sonner";
 import type { MembershipStatus } from "@/app/generated/prisma/client";
 import { type FieldOption, useAppForm } from "@/components/form";
 import { statusChangeEffects } from "@/components/status-change-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -263,7 +274,9 @@ function EditForms({
             <div>
               <h3 className="text-sm font-medium">Vezetőségi pozíció</h3>
               <p className="text-xs text-muted-foreground">
-                Pozíció és Authentik csoportok hozzárendelése.
+                Bármilyen pozíció vezetőségi jogot ad a Backstage-en a következő
+                belépéstől. A tag neve és pozíciója megjelenik a honlapon, a
+                Tagok oldal „Vezetőség” részében.
               </p>
             </div>
 
@@ -292,18 +305,40 @@ function EditForms({
                 </roleForm.SubmitButton>
               </roleForm.AppForm>
               {currentRole && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={handleRemoveRole}
-                >
-                  {isRemovingRole && (
-                    <Loader2 className="mr-2 size-4 animate-spin" />
-                  )}
-                  Pozíció elvétele
-                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                    >
+                      {isRemovingRole && (
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                      )}
+                      Pozíció elvétele
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        Pozíció elvételének megerősítése
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Biztosan elveszed {member.lastName} {member.firstName}{" "}
+                        pozícióját ({currentRole.label})? A következő belépéstől
+                        nem lesz vezetőségi joga a Backstage-en, és kikerül a
+                        honlap „Vezetőség” részéből.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Mégse</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleRemoveRole}>
+                        Pozíció elvétele
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               )}
             </div>
           </form>
