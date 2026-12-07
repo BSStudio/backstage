@@ -20,7 +20,7 @@ One caller has to: `POST`/`DELETE /api/members/[id]/avatar` write to storage *be
 
 **No background retry queue.** A failed sync reports to Sentry, somebody looks, and it is retried by hand from `/admin/sync-jobs`. At ~30 members the failure rate does not justify a worker, a queue table or the operational surface of pg-boss or a CronJob. Revisit only if manual retries become routine.
 
-**A new member's username is shown once.** `createMember` returns the name `createAuthentikUser` settled on after its collision loop alongside the member, and the create form shows it on its success screen with a copy button. Nothing stores it, so that screen is the only place it is ever visible — and the welcome email carrying it is written by hand.
+**A new member's username is shown once.** `createMember` returns the name `createAuthentikUser` settled on after its collision loop alongside the member, and the create form shows it on its success screen with a copy button. The member row does not store it, so apart from that screen only the welcome letter carries it.
 
 **Avatar upload and removal are separate audit actions.** The avatar URL is deterministic from the member UUID, so a replace would be invisible in the diff without dedicated `AVATAR_UPLOADED` / `AVATAR_REMOVED` actions. `removeMemberAvatar` no-ops when there is nothing to remove.
 
