@@ -3,9 +3,8 @@
   "main": "index.js",
   "compatibility_date": "2026-10-01",
   "observability": { "enabled": true },
-  // Fill in the namespace id before the first deploy — see README.md.
   "kv_namespaces": [
-    { "binding": "LINKS", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    { "binding": "LINKS", "id": "3eb0a0e060894b23840793496601c615" }
   ],
   "analytics_engine_datasets": [
     { "binding": "CLICKS", "dataset": "short_link_clicks" }
