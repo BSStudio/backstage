@@ -47,7 +47,12 @@ export function NewMemberForm({
     defaultValues: EMPTY_MEMBER,
     validators: { onChange: NewMemberFormSchema },
     onSubmit: async ({ value }) => {
-      const result = await createMemberAction(value);
+      // An Authentik outage rejects instead of returning a result.
+      const result = await createMemberAction(value).catch(() => null);
+      if (!result) {
+        toast.error("Nem sikerült hozzáadni a tagot, próbáld újra később");
+        return;
+      }
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -73,8 +78,10 @@ export function NewMemberForm({
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Új tag hozzáadása</h1>
-        <p className="text-muted-foreground">
-          Új tag rögzítése stúdiós-jelölt jelölt státusszal.
+        <p className="max-w-2xl text-muted-foreground">
+          Új tag rögzítése stúdiós-jelölt jelölt státusszal. Fiókot kap a stúdió
+          rendszereihez és a vágógépekhez, felkerül a levelezőlistára (ezzel
+          eléri a Drive-ot és a naptárt), és megjelenik a honlapon.
         </p>
       </div>
 
