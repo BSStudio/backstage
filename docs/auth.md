@@ -18,6 +18,8 @@ CardDAV is checked ahead of all of that, and by method as well as by path: a Web
 
 The proxy only sees whether a cookie *exists*. `requireAuth()` is what rejects one that is expired or forged, so it is still the check that matters — the proxy only decides what an anonymous caller is told.
 
+**A session ends eight hours after login and cannot be renewed.** It lives in the cookie and carries the role, so a member who is archived or loses a position keeps their access until then. `disableSessionRefresh` makes that a hard limit: otherwise `/get-session?disableCookieCache=true` renews any session older than `updateAge` from Better Auth's in-memory store.
+
 `lib/session.ts` resolves the caller in the shape each kind of entry point needs. All of them take a predicate from `lib/permissions.ts` rather than a role list:
 
 | Helper | Returns | For |

@@ -93,10 +93,6 @@ export function MemberEditButton({
     });
   }
 
-  const archiveDescription =
-    `Biztosan archiválod a következő tagot: ${member.lastName} ${member.firstName}?` +
-    (currentRole ? ` Ezzel megszűnik a pozíciója (${currentRole.label}).` : "");
-
   const reactivateDescription =
     `Biztosan újraaktiválod a következő tagot: ${member.lastName} ${member.firstName}? ` +
     `${MEMBERSHIP_STATUS_LABELS[member.status]}ként tér vissza, vezetőségi pozíció nélkül.`;
@@ -155,7 +151,7 @@ export function MemberEditButton({
       <ArchiveDialog
         open={archiveOpen}
         onOpenChange={setArchiveOpen}
-        description={archiveDescription}
+        members={[{ ...member, leadershipRole: currentRole }]}
         onConfirm={handleArchive}
       />
 

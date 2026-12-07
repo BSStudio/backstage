@@ -55,8 +55,8 @@ export function FullSyncButton() {
             <AlertDialogDescription>
               A módosítások automatikusan eljutnak a honlapra, így erre
               általában nincs szükség. A honlap taglistája a Backstage mostani
-              tagjaira cserélődik: aki itt nincs, az onnan is lekerül. Csak
-              akkor használd, ha eltérést látsz.
+              tagjaira cserélődik: aki itt nincs, az a „Dolgoztak még velünk”
+              oldalra kerül. Csak akkor használd, ha eltérést látsz.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

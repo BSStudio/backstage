@@ -19,7 +19,8 @@ export const auth = betterAuth({
 
   session: {
     expiresIn: 60 * 60 * 8,
-    updateAge: 60 * 60,
+    // The role is read at login, so only a new login may extend access.
+    disableSessionRefresh: true,
   },
 
   user: {

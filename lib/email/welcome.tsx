@@ -109,7 +109,7 @@ function WelcomeEmail({
 
       <Sections>
         <Section title="🔑 Regisztráció és IT fiók">
-          Létrehoztuk a fiókodat az <Link href={loginUrl}>Autentik</Link> (IdP)
+          Létrehoztuk a fiókodat az <Link href={loginUrl}>Authentik</Link> (IdP)
           rendszerben. Ezzel érheted el a stúdió összes belső alkalmazását.
           {workstationLogin &&
             " Ugyanezzel a felhasználónévvel és jelszóval léphetsz be a stúdió vágógépeire is."}

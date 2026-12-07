@@ -19,7 +19,7 @@ export function RetryButton({ jobId }: { jobId: string }) {
         toast.error(result.error);
         return;
       }
-      toastSync("Feladat újraindítva", result.syncErrors);
+      toastSync("Feladat lefutott", result.syncErrors);
       router.refresh();
     });
   }

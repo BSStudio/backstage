@@ -1038,6 +1038,67 @@ describe("updateMember", () => {
     expect(updated.email).toBe("Target@test.com");
   });
 
+  it("tells the old address when a leader changes the email", async () => {
+    vi.stubEnv("SMTP_HOST", "smtp.example.hu");
+    vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+    const prisma = getTestPrisma();
+
+    await updateMember(prisma, MEMBER_ID, { email: "moved@test.com" }, ACTOR);
+
+    expect(mockSendEmail).toHaveBeenCalledOnce();
+    const [letter] = mockSendEmail.mock.calls[0];
+    expect(letter.to).toBe("target@test.com");
+    expect(letter.html).toContain("moved@test.com");
+  });
+
+  it("sends no notice when the email stays the same", async () => {
+    vi.stubEnv("SMTP_HOST", "smtp.example.hu");
+    vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+    const prisma = getTestPrisma();
+
+    await updateMember(prisma, MEMBER_ID, { nickname: "Same" }, ACTOR);
+
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it("changes the email without a notice when the relay is unconfigured", async () => {
+    vi.stubEnv("SMTP_HOST", "");
+    const prisma = getTestPrisma();
+
+    const { member } = await updateMember(
+      prisma,
+      MEMBER_ID,
+      { email: "moved@test.com" },
+      ACTOR,
+    );
+
+    expect(member.email).toBe("moved@test.com");
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["an archived member", "archived-member-id", true],
+    ["a member with no account", localMemberId(), false],
+  ])("sends no notice to %s", async (_, id, archived) => {
+    vi.stubEnv("SMTP_HOST", "smtp.example.hu");
+    vi.stubEnv("SMTP_FROM", "BSS <noreply@example.hu>");
+    const prisma = getTestPrisma();
+    await prisma.member.create({
+      data: {
+        id,
+        firstName: "No",
+        lastName: "Login",
+        email: "nologin@test.com",
+        joinedSemester: "2025/2026/1",
+        archived,
+      },
+    });
+
+    await updateMember(prisma, id, { email: "moved@test.com" }, ACTOR);
+
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
   // ─── Status changes ─────────────────────────────────────────────────────────
 
   it("throws ForbiddenError when member tries to change status", async () => {

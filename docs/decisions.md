@@ -20,7 +20,7 @@ One caller has to: `POST`/`DELETE /api/members/[id]/avatar` write to storage *be
 
 **No background retry queue.** A failed sync reports to Sentry, somebody looks, and it is retried by hand from `/admin/sync-jobs`. At ~30 members the failure rate does not justify a worker, a queue table or the operational surface of pg-boss or a CronJob. Revisit only if manual retries become routine.
 
-**A new member's username is shown once.** `createMember` returns the name `createAuthentikUser` settled on after its collision loop alongside the member, and the create form shows it on its success screen with a copy button. Nothing stores it, so that screen is the only place it is ever visible — and the welcome email carrying it is written by hand.
+**A new member's username is shown once.** `createMember` returns the name `createAuthentikUser` settled on after its collision loop alongside the member, and the create form shows it on its success screen with a copy button. The member row does not store it, so apart from that screen only the welcome letter carries it.
 
 **Avatar upload and removal are separate audit actions.** The avatar URL is deterministic from the member UUID, so a replace would be invisible in the diff without dedicated `AVATAR_UPLOADED` / `AVATAR_REMOVED` actions. `removeMemberAvatar` no-ops when there is nothing to remove.
 
@@ -38,7 +38,7 @@ The edge half is instance configuration nothing in the app can detect, like Auth
 
 Reactivation re-adds the status group even though archiving never removed it, because the Authentik account may have been tidied up by hand in between and `add_user` is idempotent. That is cleanup; the leadership groups are a decision, which is why they are not in the same list.
 
-The archive keeps one exception: `?removeFromGoogleGroup=true` runs on an already archived member. The checkbox defaults to off and the archive button is gone once a member is archived, so a leader who left it unchecked would otherwise have no way back to the removal but the reconciliation page.
+The archive keeps one exception: `?removeFromGoogleGroup=true` runs on an already archived member. The archive button is gone once a member is archived, so a leader who unticked the checkbox would otherwise have no way back to the removal but the reconciliation page.
 
 **No REST routes for admin resources.** Sync jobs, the audit log and the Google Group reconciliation are read through their services from server components; mutations go through Server Actions. No external consumer exists, so an HTTP API would be surface area for nothing.
 
@@ -190,7 +190,7 @@ The presentational attributes email layout still needs — `border`, `cellpaddin
 
 **Every letter answers to the studio's contact address.** A leader used to send the welcome letter by hand with the leadership list in `Cc`, so leadership saw what each newcomer was told and a reply-all reached them. `SMTP_CONTACT` is every letter's `Reply-To`, so a reply reaches leadership whatever the letter: the studio has one public point of contact and no letter wants a different one. Whether leadership also gets a copy is each letter's own `bcc`: the welcome letter takes one, the data review letter, which goes to every member at once, does not. `.env.example` ships it empty, so a developer who points a local instance at a real relay does not copy leadership on every test member.
 
-**A letter a member triggers is sent directly, not as a sync job.** A sync job exists so an admin can retry what failed, and a member's own email change is not the admin's to repeat: the member asks again. Cost: a failed send leaves no row, only a Sentry issue.
+**An email change letter is sent directly, not as a sync job.** A sync job exists so an admin can retry what failed, and a member's own email change is not the admin's to repeat: the member asks again. The notice to the old address goes out the same way when a leader made the change, rather than one letter having two ways out. Cost: a failed send leaves no row, only a Sentry issue.
 
 **Creating a member sends a letter, archiving one does not.** Archival is told in person or by leadership, so there is no archive notification: an account being closed is a conversation, and a member who has left does not need a form letter about it. The welcome letter is the opposite — it carries the username, which is visible exactly once, on the create form. It is still opt-out: `sendWelcomeEmail: false` lets a leader send a letter of their own without waiting for a deployment to change this one, and the job records the choice as a skip.
 

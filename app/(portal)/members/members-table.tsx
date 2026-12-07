@@ -19,6 +19,7 @@ import {
 import { DataTable } from "@/app/(portal)/members/data-table";
 import type { MembershipStatus } from "@/app/generated/prisma/client";
 import { ArchiveDialog } from "@/components/archive-dialog";
+import { StatusChangeDialog } from "@/components/status-change-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -60,19 +61,23 @@ export function MembersTable({
   const [pendingAction, setPendingAction] = useState<
     "status" | "archive" | null
   >(null);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [statusData, setStatusData] = useState<{
+    status: MembershipStatus;
+    members: MemberRow[];
+    reset: () => void;
+  } | null>(null);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveData, setArchiveData] = useState<{
-    ids: string[];
-    count: number;
+    members: MemberRow[];
     reset: () => void;
   } | null>(null);
 
-  function handleStatusChange(
-    status: MembershipStatus,
-    selectedRows: MemberRow[],
-    resetSelection: () => void,
-  ) {
-    const ids = selectedRows.map((r) => r.id);
+  function handleStatusConfirm() {
+    if (!statusData) return;
+    const { status, reset } = statusData;
+    const ids = statusData.members.map((m) => m.id);
+    setStatusOpen(false);
     setPendingAction("status");
     startTransition(async () => {
       try {
@@ -85,7 +90,7 @@ export function MembersTable({
         } else {
           toast.error(result.error);
         }
-        resetSelection();
+        reset();
       } finally {
         setPendingAction(null);
       }
@@ -94,7 +99,8 @@ export function MembersTable({
 
   function handleArchiveConfirm(removeFromGoogleGroup: boolean) {
     if (!archiveData) return;
-    const { ids, reset } = archiveData;
+    const { reset } = archiveData;
+    const ids = archiveData.members.map((m) => m.id);
     setArchiveOpen(false);
     setPendingAction("archive");
     startTransition(async () => {
@@ -150,13 +156,14 @@ export function MembersTable({
                         {MEMBERSHIP_STATUSES.map((status) => (
                           <DropdownMenuItem
                             key={status}
-                            onClick={() =>
-                              handleStatusChange(
+                            onClick={() => {
+                              setStatusData({
                                 status,
-                                selectedRows,
-                                resetSelection,
-                              )
-                            }
+                                members: selectedRows,
+                                reset: resetSelection,
+                              });
+                              setStatusOpen(true);
+                            }}
                           >
                             {MEMBERSHIP_STATUS_LABELS[status]}
                           </DropdownMenuItem>
@@ -169,8 +176,7 @@ export function MembersTable({
                       disabled={isPending}
                       onClick={() => {
                         setArchiveData({
-                          ids: selectedRows.map((r) => r.id),
-                          count: selectedCount,
+                          members: selectedRows,
                           reset: resetSelection,
                         });
                         setArchiveOpen(true);
@@ -188,10 +194,20 @@ export function MembersTable({
         }
       />
 
+      {statusData && (
+        <StatusChangeDialog
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+          members={statusData.members}
+          status={statusData.status}
+          onConfirm={handleStatusConfirm}
+        />
+      )}
+
       <ArchiveDialog
         open={archiveOpen}
         onOpenChange={setArchiveOpen}
-        description={`Biztosan archiválod a kijelölt ${archiveData?.count} tagot?`}
+        members={archiveData?.members ?? []}
         onConfirm={handleArchiveConfirm}
       />
     </>
