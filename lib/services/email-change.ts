@@ -54,6 +54,13 @@ export interface EmailChangeMailingLists {
   alumni: string | null;
 }
 
+/** What the confirmation page shows before the member confirms. */
+export interface ConfirmableEmailChange {
+  email: string;
+  currentEmail: string;
+  lists: EmailChangeMailingLists | null;
+}
+
 function refusal(message: string): ValidationError {
   return new ValidationError({ email: message }, message);
 }
@@ -190,11 +197,7 @@ export async function findEmailChangeByToken(
   prisma: PrismaClient,
   actor: Actor,
   token: string,
-): Promise<{
-  email: string;
-  currentEmail: string;
-  lists: EmailChangeMailingLists | null;
-} | null> {
+): Promise<ConfirmableEmailChange | null> {
   const request = await findConfirmable(prisma, actor, token);
   if (!request) return null;
 

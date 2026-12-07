@@ -28,7 +28,7 @@ export function EmailChangeSection({
     <div className="flex flex-col gap-4 px-4 pb-4">
       <div>
         <h3 className="text-sm font-medium">Email cím</h3>
-        <p className="text-sm break-all text-muted-foreground">
+        <p className="text-sm wrap-break-word text-muted-foreground">
           {currentEmail}
         </p>
       </div>
@@ -112,7 +112,7 @@ function PendingRequest({ pending }: { pending: PendingEmailChange }) {
   return (
     <>
       <div className="text-sm">
-        <p className="break-all">
+        <p className="wrap-break-word">
           Függőben: <span className="font-medium">{pending.email}</span>
         </p>
         <p className="text-xs text-muted-foreground">

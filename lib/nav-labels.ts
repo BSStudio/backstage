@@ -14,6 +14,7 @@ export const NAV_LABELS = {
   apps: "Alkalmazások",
   computers: "Számítógépek",
   "short-links": "Rövid linkek",
+  "email-change": "Email cím",
 
   // Sidebar-specific contextual labels
   membersActive: "Aktív",
