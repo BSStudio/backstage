@@ -53,7 +53,7 @@ export function ArchiveDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={handleOpenChange}>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-h-[85vh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>Archiválás megerősítése</AlertDialogTitle>
           <AlertDialogDescription asChild>
