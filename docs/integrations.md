@@ -86,7 +86,9 @@ Cloudflare-side setup is instance configuration nothing in the app can detect, l
 
 ## Outgoing mail (SMTP)
 
-`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_CONTACT`, over `nodemailer` against the studio's relay. `secure` is derived from the port — 465 wraps the session in TLS from the first byte, anything else negotiates STARTTLS — and credentials are optional, since a relay that accepts mail from this host by address needs none.
+`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` and `SMTP_CONTACT`, over `nodemailer` against the studio's relay, or Mailpit in development. `secure` is derived from the port — 465 wraps the session in TLS from the first byte, anything else negotiates STARTTLS — and credentials are optional, since a relay that accepts mail from this host by address needs none.
+
+**With `.env.example`'s values no letter leaves the machine.** They point at the Mailpit in `docker-compose.dev.yml`, which takes a letter to any address, delivers none and shows them at http://localhost:8583 until its container stops. `MAILPIT_SMTP_PORT` and `MAILPIT_UI_PORT` move the published ports; `SMTP_PORT` has to match the former.
 
 **Clearing `SMTP_HOST` or `SMTP_FROM` stops the mail**, the way an empty webhook URL stops the website sync, and takes the self-service email change with it. `SMTP_CONTACT` is the `Reply-To` of every letter and the `Bcc` of the welcome letter — `info@bsstudio.hu` in production, which forwards to the leadership list — and an empty value sends neither.
 

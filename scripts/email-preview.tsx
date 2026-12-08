@@ -216,7 +216,7 @@ async function main() {
 
   if (!recipient) {
     return done(
-      `Open ${pathToFileURL(resolve(index)).href} — pass --send <address> to put them through the real relay.`,
+      `Open ${pathToFileURL(resolve(index)).href} — pass --send <address> to mail them through SMTP_HOST.`,
     );
   }
   await send(templates, recipient);

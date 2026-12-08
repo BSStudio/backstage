@@ -62,6 +62,13 @@ function addressOf(entry: string | { address: string }): string {
   return (typeof entry === "string" ? entry : entry.address).toLowerCase();
 }
 
+// A host with several addresses that all refuse fails as an AggregateError with no message.
+function sendFailure(error: unknown): string {
+  const errors: Error[] =
+    error instanceof AggregateError ? error.errors : [error as Error];
+  return errors.map(({ message }) => message).join(", ");
+}
+
 export async function sendEmail(
   email: OutgoingEmail,
 ): Promise<EmailSendResult> {
@@ -81,7 +88,7 @@ export async function sendEmail(
     const info = await transport
       .sendMail({ from, replyTo: contact, ...email })
       .catch((error: unknown) => {
-        throw new EmailError((error as Error).message);
+        throw new EmailError(sendFailure(error));
       });
 
     // A Bcc can be accepted while the member's own address is refused.

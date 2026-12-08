@@ -16,5 +16,14 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql
 
+  mailpit:
+    image: axllent/mailpit:v1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-2583}:1025"
+      - "[::1]:${MAILPIT_SMTP_PORT:-2583}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8583}:8025"
+      - "[::1]:${MAILPIT_UI_PORT:-8583}:8025"
+
 volumes:
   pgdata:
