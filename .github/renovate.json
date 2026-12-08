@@ -8,6 +8,10 @@
   ],
   "semanticCommits": "enabled",
   "postUpdateOptions": ["pnpmDedupe"],
+  "regex": {
+    "description": "The shared preset ignores every `tests/` directory, and the Testcontainers image is set in one.",
+    "ignorePaths": []
+  },
   "customManagers": [
     {
       "customType": "regex",
