@@ -31,7 +31,7 @@ Requires Node.js (see [.nvmrc](.nvmrc)), pnpm and Docker.
 
 ```bash
 pnpm install
-pnpm dev:setup   # writes .env, starts Postgres, generates, migrates and seeds
+pnpm dev:setup   # writes .env, starts Postgres and Mailpit, generates, migrates and seeds
 pnpm dev
 ```
 

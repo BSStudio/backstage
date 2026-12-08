@@ -53,7 +53,7 @@ async function devSetup(): Promise<void> {
   if (hasFlag("--no-docker")) {
     info("Skipping Docker (--no-docker).");
   } else {
-    step("Starting Postgres");
+    step("Starting Postgres and Mailpit");
     run("docker", ["compose", "-f", "docker-compose.dev.yml", "up", "-d"]);
   }
 

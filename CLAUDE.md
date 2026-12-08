@@ -35,7 +35,7 @@ CI runs the same two, plus commitlint over the PR's commits and BSStudio/.github
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Dev server |
-| `pnpm dev:setup` | One-command onboarding: `.env`, Postgres container, generate, migrate, seed |
+| `pnpm dev:setup` | One-command onboarding: `.env`, Postgres and Mailpit containers, generate, migrate, seed |
 | `pnpm check` | `biome check` + `tsc --noEmit` |
 | `pnpm typecheck` | Types only |
 | `pnpm lint` | Biome only (no writes) |
@@ -49,7 +49,7 @@ CI runs the same two, plus commitlint over the PR's commits and BSStudio/.github
 | `pnpm db:seed` | Wipe and reseed dev data (`--reset-user` re-asks who you are) |
 | `pnpm build` | Production build (standalone output) |
 | `pnpm authentik:contract` | Diff Authentik's OpenAPI spec against the committed snapshot (`--update` to rewrite it) |
-| `pnpm email:preview` | Render every variant of every letter into `.email-preview/`, with a gallery at `index.html` (`[template] --variant <name>` narrows it, `--send <address>` puts it through the relay) |
+| `pnpm email:preview` | Render every variant of every letter into `.email-preview/`, with a gallery at `index.html` (`[template] --variant <name>` narrows it, `--send <address>` mails it through `SMTP_HOST`) |
 | `pnpm worker:dev` | `wrangler dev` over `short-link-worker/`, against a local KV namespace |
 | `pnpm worker:deploy` | Deploy the short-link Worker by hand — normally Cloudflare does it on a push |
 | `pnpm wrangler` | Wrangler at a pinned version through `pnpm dlx` — it is not a dependency |
