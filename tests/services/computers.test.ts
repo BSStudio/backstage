@@ -52,6 +52,8 @@ describe("recordComputerPing", () => {
 
     expect(registered).toBe(true);
     expect(computer.id).toBe("nle4");
+    expect(computer.name).toBe("NLE4");
+    expect(computer.kind).toBe("EDITING");
     expect(computer.agentSub).toBe(AGENT.sub);
     expect(computer.metadata).toMatchObject({ os: "Windows 11 Pro" });
     expect(await prisma.computer.count()).toBe(1);
@@ -140,6 +142,29 @@ describe("recordComputerPing", () => {
     });
   });
 
+  it("keeps no occupancy for a machine that is not an editing station", async () => {
+    const prisma = getTestPrisma();
+    await prisma.computer.create({
+      data: {
+        id: "ingest",
+        name: "Ingest",
+        kind: "OTHER",
+        agentSub: AGENT.sub,
+        lastSeenAt: new Date(),
+        metadata: {},
+      },
+    });
+
+    const { computer } = await recordComputerPing(
+      prisma,
+      "ingest",
+      { metadata: { cpuPercent: 5, loggedInUser: "ingest", locked: false } },
+      AGENT,
+    );
+
+    expect(computer.metadata).toEqual({ cpuPercent: 5 });
+  });
+
   it.each([
     ["an uppercase slug", "NLE4"],
     ["a slug with a slash", "nle/4"],
@@ -190,12 +215,15 @@ describe("listComputers", () => {
       data: [
         {
           id: "nle7",
+          name: "Hetes",
+          kind: "OTHER",
           agentSub: "s7",
           lastSeenAt: new Date("2026-09-03T11:00:00Z"),
           metadata: { cpuPercent: 3 },
         },
         {
           id: "nle4",
+          name: "NLE4",
           agentSub: "s4",
           lastSeenAt: new Date("2026-09-03T11:59:00Z"),
           metadata: { os: "Windows 11 Pro" },
@@ -206,7 +234,8 @@ describe("listComputers", () => {
     const computers = await listComputers(prisma, now);
 
     expect(computers.map((c) => c.id)).toEqual(["nle4", "nle7"]);
-    expect(computers[0].name).toBe("NLE4");
+    expect(computers.map((c) => c.name)).toEqual(["NLE4", "Hetes"]);
+    expect(computers.map((c) => c.kind)).toEqual(["EDITING", "OTHER"]);
     expect(computers[0].status).toBe("ONLINE");
     expect(computers[0].metadata).toEqual({ os: "Windows 11 Pro" });
     expect(computers[1].status).toBe("OFFLINE");
@@ -217,6 +246,7 @@ describe("listComputers", () => {
     await prisma.computer.create({
       data: {
         id: "nle4",
+        name: "NLE4",
         agentSub: "s4",
         lastSeenAt: new Date(),
         metadata: "not an object",
@@ -234,6 +264,7 @@ describe("deleteComputer", () => {
     await getTestPrisma().computer.create({
       data: {
         id: "nle4",
+        name: "Négyes",
         agentSub: AGENT.sub,
         lastSeenAt: new Date(),
         metadata: {},
@@ -253,8 +284,9 @@ describe("deleteComputer", () => {
     const audit = await prisma.auditLog.findFirst();
     expect(audit).toMatchObject({
       actorId: ADMIN.id,
-      targetLabel: "NLE4",
+      targetLabel: "Négyes",
       action: "COMPUTER_DELETED",
+      diff: { name: { old: "Négyes", new: null } },
     });
   });
 
@@ -301,6 +333,30 @@ describe("buildComputerRdp", () => {
     const file = await buildComputerRdp(getTestPrisma(), "nle4", "jkovacs");
 
     expect(file.content).toContain("username:s:BSS\\jkovacs");
+  });
+
+  it("names the file after the id, since a header cannot carry every name", async () => {
+    const prisma = getTestPrisma();
+    await prisma.computer.update({
+      where: { id: "nle4" },
+      data: { name: "Fűnyíró" },
+    });
+
+    const file = await buildComputerRdp(prisma, "nle4", "jkovacs");
+
+    expect(file.filename).toBe("NLE4.rdp");
+  });
+
+  it("refuses a machine that is not an editing station", async () => {
+    const prisma = getTestPrisma();
+    await prisma.computer.update({
+      where: { id: "nle4" },
+      data: { kind: "OTHER" },
+    });
+
+    await expect(buildComputerRdp(prisma, "nle4", "jkovacs")).rejects.toThrow(
+      NotFoundError,
+    );
   });
 
   it("refuses a machine that has never pinged", async () => {

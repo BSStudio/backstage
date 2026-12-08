@@ -240,8 +240,10 @@ function buildShortLinks(devUser: DevUser): Prisma.ShortLinkCreateManyInput[] {
 }
 
 function buildComputers(): Prisma.ComputerCreateManyInput[] {
-  return SEED_COMPUTERS.map(({ id, minutesAgo, metadata }) => ({
+  return SEED_COMPUTERS.map(({ id, name, kind, minutesAgo, metadata }) => ({
     id,
+    name,
+    kind,
     agentSub: `svc-${id}-agent`,
     lastSeenAt: new Date(NOW.getTime() - minutesAgo * 60_000),
     metadata,

@@ -15,6 +15,7 @@ beforeEach(async () => {
   await getTestPrisma().computer.create({
     data: {
       id: "nle4",
+      name: "NLE4",
       agentSub: "agent-nle4-sub",
       lastSeenAt: new Date(),
       metadata: {},

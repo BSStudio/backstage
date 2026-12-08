@@ -96,6 +96,11 @@ enum AppLinkAccent {
   PINK
 }
 
+enum ComputerKind {
+  EDITING // members sign in to it, at the machine or over RDP
+  OTHER   // ingest, sound: only whether it is up
+}
+
 // ─── Core Models ──────────────────────────────────────────────────────────────
 
 // Semester format: "2025/2026/1" (autumn) or "2025/2026/2" (spring)
@@ -271,14 +276,16 @@ model AppLink {
 model Computer {
   // The slug in the agent's config, e.g. "nle4". Not a generated key — it is what the ping
   // URL names, so it has to be readable off the machine.
-  id          String    @id
+  id          String        @id
+  name        String
+  kind        ComputerKind  @default(EDITING)
   // The service account that claimed this id; a different one pinging it is refused.
   agentSub    String
   lastSeenAt  DateTime
   // What the agent reports: OS, load, signed-in user. JSON so it widens without a migration.
   metadata    Json
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 }
 
 // ─── Short Links ──────────────────────────────────────────────────────────────

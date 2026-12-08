@@ -150,6 +150,8 @@ It asks only for what Backstage can see — a picture, a university and a major.
 
 A refresh re-runs the whole route, so the dashboard pays for its other widgets to update machine status. That is affordable rather than free: the profile and app-link reads are small, and the calendar is served from its own process-wide cache rather than calling Google. Machine status is simply the fastest-moving thing on the page, so it sets the cadence. The interval has to stay under `COMPUTER_ONLINE_WINDOW_MS` — a page redrawing slower than a machine can fall out of the window would keep calling it online — and a test asserts that.
 
+**Only editing stations have occupancy.** Sessions on the ingest and sound computers never time out, so a signed-in user there does not mean somebody is at the machine. The portal drops those fields before saving rather than hiding them, and the dashboard, which answers where a member can sit down, leaves these computers out. The type lives in the portal instead of the agent's config, so changing it needs no reinstall.
+
 **An offline machine renders no gauges and no occupancy.** Those are its last readings rather than its current ones, and a stale bar reads exactly like a live one. Offline collapses to the name, the badge, when it last pinged and which agent it is running — everything still true.
 
 **An offline machine still offers its `.rdp` file.** A silent agent says the agent is silent; it says nothing about whether the workstation answers RDP. Withholding the download would be the portal asserting something it does not know, which is the same line `computerVerdict` walks when a missing `loggedInUser` reads as `Online` rather than `Szabad`.

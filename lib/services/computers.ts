@@ -1,5 +1,9 @@
 import { z } from "zod";
-import type { Computer, PrismaClient } from "@/app/generated/prisma/client";
+import type {
+  Computer,
+  ComputerKind,
+  PrismaClient,
+} from "@/app/generated/prisma/client";
 import {
   type ComputerStatus,
   computerStatus,
@@ -25,6 +29,7 @@ export {
 export interface ComputerView {
   id: string;
   name: string;
+  kind: ComputerKind;
   status: ComputerStatus;
   lastSeenAt: Date;
   metadata: ComputerMetadata;
@@ -34,7 +39,8 @@ export interface ComputerView {
 function toView(computer: Computer, now: Date): ComputerView {
   return {
     id: computer.id,
-    name: formatComputerName(computer.id),
+    name: computer.name,
+    kind: computer.kind,
     status: computerStatus(computer.lastSeenAt, now),
     lastSeenAt: computer.lastSeenAt,
     metadata: ComputerMetadataSchema.catch({}).parse(computer.metadata),
@@ -50,6 +56,16 @@ export async function listComputers(
     orderBy: { id: "asc" },
   });
   return computers.map((computer) => toView(computer, now));
+}
+
+// Sessions on the other computers never time out, so a signed-in user says nothing about
+// whether anyone is there.
+function withoutOccupancy({
+  loggedInUser: _loggedInUser,
+  locked: _locked,
+  ...metadata
+}: ComputerMetadata): ComputerMetadata {
+  return metadata;
 }
 
 export async function recordComputerPing(
@@ -75,14 +91,24 @@ export async function recordComputerPing(
     throw new ForbiddenError("Computer is claimed by another agent");
   }
 
-  const data = { metadata: parsed.data.metadata, lastSeenAt: new Date() };
+  const { metadata } = parsed.data;
+  const data = {
+    metadata:
+      existing?.kind === "OTHER" ? withoutOccupancy(metadata) : metadata,
+    lastSeenAt: new Date(),
+  };
 
   // agentSub is written on create only: the read above and this write are not one
   // transaction, so an update branch that reset it would hand ownership to whichever
   // agent raced in second.
   const computer = await prisma.computer.upsert({
     where: { id: parsedId.data },
-    create: { id: parsedId.data, agentSub: agent.sub, ...data },
+    create: {
+      id: parsedId.data,
+      name: formatComputerName(parsedId.data),
+      agentSub: agent.sub,
+      ...data,
+    },
     update: data,
   });
 
@@ -100,7 +126,7 @@ export async function deleteComputer(
   const computer = await prisma.computer.findUnique({ where: { id } });
   if (!computer) throw new NotFoundError();
 
-  const name = formatComputerName(computer.id);
+  const { name } = computer;
 
   await prisma.$transaction([
     prisma.computer.delete({ where: { id } }),
@@ -128,11 +154,12 @@ export async function buildComputerRdp(
 
   const computer = await prisma.computer.findUnique({
     where: { id },
-    select: { id: true },
+    select: { id: true, kind: true },
   });
-  if (!computer) throw new NotFoundError();
+  if (computer?.kind !== "EDITING") throw new NotFoundError();
 
   return {
+    // Not the name: a header value cannot carry every Hungarian letter.
     filename: `${formatComputerName(computer.id)}.rdp`,
     content: buildRdpFile(computer.id, username),
   };

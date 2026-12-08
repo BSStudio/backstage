@@ -13,9 +13,18 @@ import { RdpDownloadButton } from "./rdp-download-button";
 
 export const metadata: Metadata = { title: "Számítógépek - Backstage" };
 
+const SECTIONS = [
+  { kind: "EDITING", title: "Vágógépek" },
+  { kind: "OTHER", title: "Egyéb számítógépek" },
+] as const;
+
 export default async function ComputersPage() {
   const actor = await pageActor();
   const computers = await listComputers(prisma);
+  const sections = SECTIONS.map((section) => ({
+    ...section,
+    computers: computers.filter(({ kind }) => kind === section.kind),
+  })).filter((section) => section.computers.length > 0);
   const canManage = canAdminister(actor.role);
   const canConnect = isRdpConfigured();
 
@@ -26,7 +35,7 @@ export default async function ComputersPage() {
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Számítógépek</h1>
         <p className="text-muted-foreground">
-          A vágógépek állapota, ahogy a rajtuk futó agent jelenti.
+          A stúdió számítógépeinek állapota, ahogy a rajtuk futó agent jelenti.
         </p>
       </div>
 
@@ -37,27 +46,35 @@ export default async function ComputersPage() {
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {computers.map((computer) => (
-            <ComputerCard
-              key={computer.id}
-              computer={computer}
-              action={
-                <div className="flex items-center">
-                  {canConnect && (
-                    <RdpDownloadButton id={computer.id} name={computer.name} />
-                  )}
-                  {canManage && (
-                    <DeleteComputerButton
-                      id={computer.id}
-                      name={computer.name}
-                    />
-                  )}
-                </div>
-              }
-            />
-          ))}
-        </div>
+        sections.map((section) => (
+          <section key={section.kind} className="flex flex-col gap-3">
+            <h2 className="text-lg font-semibold">{section.title}</h2>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {section.computers.map((computer) => (
+                <ComputerCard
+                  key={computer.id}
+                  computer={computer}
+                  action={
+                    <div className="flex items-center">
+                      {canConnect && computer.kind === "EDITING" && (
+                        <RdpDownloadButton
+                          id={computer.id}
+                          name={computer.name}
+                        />
+                      )}
+                      {canManage && (
+                        <DeleteComputerButton
+                          id={computer.id}
+                          name={computer.name}
+                        />
+                      )}
+                    </div>
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        ))
       )}
     </div>
   );
