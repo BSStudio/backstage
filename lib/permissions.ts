@@ -28,6 +28,10 @@ export function canManageShortLinks(role: UserRole | undefined): boolean {
   return role === "ADMIN" || role === "LEADER";
 }
 
+export function canManageComputers(role: UserRole | undefined): boolean {
+  return role === "ADMIN" || role === "LEADER";
+}
+
 export function canModifyMember(actor: Actor, targetId: string): boolean {
   return actor.id === targetId || canManageMembers(actor.role);
 }
@@ -46,6 +50,10 @@ export function ensureCanAdminister(actor: Actor): void {
 
 export function ensureCanManageShortLinks(actor: Actor): void {
   if (!canManageShortLinks(actor.role)) throw new ForbiddenError();
+}
+
+export function ensureCanManageComputers(actor: Actor): void {
+  if (!canManageComputers(actor.role)) throw new ForbiddenError();
 }
 
 export function ensureCanModifyMember(actor: Actor, targetId: string): void {

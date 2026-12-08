@@ -1,3 +1,4 @@
+import type { ComputerKind } from "@/app/generated/prisma/client";
 import type { ComputerMetadata } from "@/lib/services/computer-schemas";
 
 export const COMPUTER_ONLINE_WINDOW_MS = 3 * 60_000;
@@ -7,6 +8,11 @@ export const COMPUTER_REFRESH_MS = 30_000;
 export const COMPUTER_STATUSES = ["ONLINE", "OFFLINE"] as const;
 
 export type ComputerStatus = (typeof COMPUTER_STATUSES)[number];
+
+export const COMPUTER_KIND_LABELS: Record<ComputerKind, string> = {
+  EDITING: "Vágógép",
+  OTHER: "Egyéb",
+};
 
 export function formatComputerName(id: string): string {
   return id.toUpperCase();

@@ -3,12 +3,12 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { ComputerCard } from "@/components/computer-card";
 import { Card } from "@/components/ui/card";
 import { COMPUTER_REFRESH_MS } from "@/lib/computers";
-import { canAdminister } from "@/lib/permissions";
+import { canManageComputers } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
 import { isRdpConfigured } from "@/lib/rdp";
 import { listComputers } from "@/lib/services/computers";
 import { pageActor } from "@/lib/session";
-import { DeleteComputerButton } from "./delete-computer-button";
+import { ComputerMenu } from "./computer-menu";
 import { RdpDownloadButton } from "./rdp-download-button";
 
 export const metadata: Metadata = { title: "Számítógépek - Backstage" };
@@ -25,7 +25,7 @@ export default async function ComputersPage() {
     ...section,
     computers: computers.filter(({ kind }) => kind === section.kind),
   })).filter((section) => section.computers.length > 0);
-  const canManage = canAdminister(actor.role);
+  const canManage = canManageComputers(actor.role);
   const canConnect = isRdpConfigured();
 
   return (
@@ -62,12 +62,7 @@ export default async function ComputersPage() {
                           name={computer.name}
                         />
                       )}
-                      {canManage && (
-                        <DeleteComputerButton
-                          id={computer.id}
-                          name={computer.name}
-                        />
-                      )}
+                      {canManage && <ComputerMenu computer={computer} />}
                     </div>
                   }
                 />

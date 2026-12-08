@@ -6,6 +6,7 @@ import {
   deleteComputer,
   listComputers,
   recordComputerPing,
+  updateComputer,
 } from "@/lib/services/computers";
 import { getTestPrisma } from "../setup";
 
@@ -28,14 +29,14 @@ const PING = {
 };
 
 beforeEach(async () => {
-  await getTestPrisma().member.create({
-    data: {
-      id: ADMIN.id,
-      firstName: "Admin",
+  await getTestPrisma().member.createMany({
+    data: [ADMIN, LEADER].map(({ id }) => ({
+      id,
+      firstName: "Vezető",
       lastName: "Tag",
-      email: "admin@example.com",
+      email: `${id}@example.com`,
       joinedSemester: "2025/2026/1",
-    },
+    })),
   });
 });
 
@@ -259,6 +260,99 @@ describe("listComputers", () => {
   });
 });
 
+describe("updateComputer", () => {
+  beforeEach(async () => {
+    await recordComputerPing(getTestPrisma(), "nle4", PING, AGENT);
+  });
+
+  it("changes the name and the type, and records both", async () => {
+    const prisma = getTestPrisma();
+
+    const computer = await updateComputer(
+      prisma,
+      "nle4",
+      { name: " Ingest ", kind: "OTHER" },
+      LEADER,
+    );
+
+    expect(computer).toMatchObject({
+      id: "nle4",
+      name: "Ingest",
+      kind: "OTHER",
+    });
+    expect(await prisma.auditLog.findMany()).toMatchObject([
+      {
+        actorId: LEADER.id,
+        targetLabel: "Ingest",
+        action: "COMPUTER_UPDATED",
+        diff: {
+          name: { old: "NLE4", new: "Ingest" },
+          kind: { old: "EDITING", new: "OTHER" },
+        },
+      },
+    ]);
+  });
+
+  it("forgets the occupancy of a machine that stops being an editing station", async () => {
+    const { loggedInUser, locked, ...rest } = PING.metadata;
+
+    const computer = await updateComputer(
+      getTestPrisma(),
+      "nle4",
+      { kind: "OTHER" },
+      LEADER,
+    );
+
+    expect(computer.metadata).toEqual(rest);
+  });
+
+  it("keeps the occupancy of a machine that is only renamed", async () => {
+    const computer = await updateComputer(
+      getTestPrisma(),
+      "nle4",
+      { name: "Négyes" },
+      LEADER,
+    );
+
+    expect(computer.metadata).toEqual(PING.metadata);
+  });
+
+  it("writes nothing when nothing changed", async () => {
+    const prisma = getTestPrisma();
+
+    await updateComputer(
+      prisma,
+      "nle4",
+      { name: "NLE4", kind: "EDITING" },
+      LEADER,
+    );
+
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
+
+  it.each([
+    ["a blank name", { name: "  " }],
+    ["a name too long for a card", { name: "x".repeat(41) }],
+    ["an unknown type", { kind: "SERVER" }],
+  ])("rejects %s", async (_label, input) => {
+    await expect(
+      updateComputer(getTestPrisma(), "nle4", input, LEADER),
+    ).rejects.toThrow(ValidationError);
+  });
+
+  it("throws NotFoundError for an unknown machine", async () => {
+    await expect(
+      updateComputer(getTestPrisma(), "nope", { name: "X" }, LEADER),
+    ).rejects.toThrow(NotFoundError);
+  });
+
+  it("refuses a member", async () => {
+    await expect(
+      updateComputer(getTestPrisma(), "nle4", { name: "X" }, MEMBER),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
 describe("deleteComputer", () => {
   async function seed() {
     await getTestPrisma().computer.create({
@@ -276,14 +370,14 @@ describe("deleteComputer", () => {
     const prisma = getTestPrisma();
     await seed();
 
-    expect(await deleteComputer(prisma, "nle4", ADMIN)).toEqual({
+    expect(await deleteComputer(prisma, "nle4", LEADER)).toEqual({
       deleted: true,
     });
     expect(await prisma.computer.count()).toBe(0);
 
     const audit = await prisma.auditLog.findFirst();
     expect(audit).toMatchObject({
-      actorId: ADMIN.id,
+      actorId: LEADER.id,
       targetLabel: "Négyes",
       action: "COMPUTER_DELETED",
       diff: { name: { old: "Négyes", new: null } },
@@ -296,14 +390,11 @@ describe("deleteComputer", () => {
     ).rejects.toThrow(NotFoundError);
   });
 
-  it.each([
-    ["a leader", LEADER],
-    ["a member", MEMBER],
-  ])("refuses %s", async (_label, actor) => {
+  it("refuses a member", async () => {
     await seed();
 
     await expect(
-      deleteComputer(getTestPrisma(), "nle4", actor),
+      deleteComputer(getTestPrisma(), "nle4", MEMBER),
     ).rejects.toThrow(ForbiddenError);
     expect(await getTestPrisma().computer.count()).toBe(1);
   });

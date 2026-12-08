@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockAuthApi } from "../helpers";
 
 const mockGetSession = vi.fn();
+const mockUpdate = vi.fn();
 const mockDelete = vi.fn();
 const mockRevalidatePath = vi.fn();
 
 beforeEach(() => {
   vi.resetModules();
   mockGetSession.mockReset();
+  mockUpdate.mockReset();
   mockDelete.mockReset();
   mockRevalidatePath.mockReset();
 
@@ -15,6 +17,7 @@ beforeEach(() => {
   vi.doMock("@/lib/prisma", () => ({ default: {} }));
   vi.doMock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
   vi.doMock("@/lib/services/computers", () => ({
+    updateComputer: mockUpdate,
     deleteComputer: mockDelete,
   }));
 });
@@ -29,9 +32,54 @@ async function importAction() {
   return import("@/lib/actions/computers");
 }
 
+describe("updateComputerAction", () => {
+  it("updates for a leader and revalidates both pages showing the machine", async () => {
+    mockGetSession.mockResolvedValue(session("LEADER"));
+    mockUpdate.mockResolvedValue({ id: "nle4", name: "Négyes" });
+
+    const { updateComputerAction } = await importAction();
+
+    expect(await updateComputerAction("nle4", { name: "Négyes" })).toEqual({
+      success: true,
+      data: { name: "Négyes" },
+    });
+    expect(mockUpdate).toHaveBeenCalledWith(
+      {},
+      "nle4",
+      { name: "Négyes" },
+      { id: "actor-id", role: "LEADER" },
+    );
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/computers");
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/");
+  });
+
+  it("refuses a member", async () => {
+    mockGetSession.mockResolvedValue(session("MEMBER"));
+
+    const { updateComputerAction } = await importAction();
+
+    expect(await updateComputerAction("nle4", {})).toEqual(FORBIDDEN);
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("names what was wrong with the input", async () => {
+    const { ValidationError } = await import("@/lib/errors");
+    mockGetSession.mockResolvedValue(session("LEADER"));
+    mockUpdate.mockRejectedValue(new ValidationError({}));
+
+    const { updateComputerAction } = await importAction();
+
+    expect(await updateComputerAction("nle4", { name: "" })).toEqual({
+      success: false,
+      error: "Érvénytelen számítógépadatok",
+    });
+    expect(mockRevalidatePath).not.toHaveBeenCalled();
+  });
+});
+
 describe("deleteComputerAction", () => {
-  it("deletes for an admin and revalidates both pages showing the machine", async () => {
-    mockGetSession.mockResolvedValue(session("ADMIN"));
+  it("deletes for a leader and revalidates both pages showing the machine", async () => {
+    mockGetSession.mockResolvedValue(session("LEADER"));
     mockDelete.mockResolvedValue({ deleted: true });
 
     const { deleteComputerAction } = await importAction();
@@ -42,14 +90,14 @@ describe("deleteComputerAction", () => {
     });
     expect(mockDelete).toHaveBeenCalledWith({}, "nle4", {
       id: "actor-id",
-      role: "ADMIN",
+      role: "LEADER",
     });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/computers");
     expect(mockRevalidatePath).toHaveBeenCalledWith("/");
   });
 
-  it.each([["LEADER"], ["MEMBER"]])("refuses %s", async (role) => {
-    mockGetSession.mockResolvedValue(session(role));
+  it("refuses a member", async () => {
+    mockGetSession.mockResolvedValue(session("MEMBER"));
 
     const { deleteComputerAction } = await importAction();
 

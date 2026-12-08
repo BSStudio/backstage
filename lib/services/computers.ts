@@ -10,13 +10,14 @@ import {
   formatComputerName,
 } from "@/lib/computers";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
-import { type Actor, ensureCanAdminister } from "@/lib/permissions";
+import { type Actor, ensureCanManageComputers } from "@/lib/permissions";
 import { buildRdpFile, isRdpConfigured } from "@/lib/rdp";
 import {
   ComputerIdSchema,
   type ComputerMetadata,
   ComputerMetadataSchema,
   PingComputerSchema,
+  UpdateComputerSchema,
 } from "./computer-schemas";
 
 export type { ComputerMetadata } from "./computer-schemas";
@@ -36,6 +37,10 @@ export interface ComputerView {
 }
 
 // Re-parsed rather than cast, so a row written by an older agent is still readable.
+function readMetadata(computer: Computer): ComputerMetadata {
+  return ComputerMetadataSchema.catch({}).parse(computer.metadata);
+}
+
 function toView(computer: Computer, now: Date): ComputerView {
   return {
     id: computer.id,
@@ -43,7 +48,7 @@ function toView(computer: Computer, now: Date): ComputerView {
     kind: computer.kind,
     status: computerStatus(computer.lastSeenAt, now),
     lastSeenAt: computer.lastSeenAt,
-    metadata: ComputerMetadataSchema.catch({}).parse(computer.metadata),
+    metadata: readMetadata(computer),
   };
 }
 
@@ -115,13 +120,59 @@ export async function recordComputerPing(
   return { computer, registered: existing === null };
 }
 
+export async function updateComputer(
+  prisma: PrismaClient,
+  id: string,
+  input: unknown,
+  actor: Actor,
+): Promise<Computer> {
+  ensureCanManageComputers(actor);
+
+  const computer = await prisma.computer.findUnique({ where: { id } });
+  if (!computer) throw new NotFoundError();
+
+  const parsed = UpdateComputerSchema.safeParse(input);
+  if (!parsed.success) throw new ValidationError(z.treeifyError(parsed.error));
+
+  const name = parsed.data.name ?? computer.name;
+  const kind = parsed.data.kind ?? computer.kind;
+
+  const diff = {
+    ...(name !== computer.name && { name: { old: computer.name, new: name } }),
+    ...(kind !== computer.kind && { kind: { old: computer.kind, new: kind } }),
+  };
+  if (Object.keys(diff).length === 0) return computer;
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.computer.update({
+      where: { id },
+      data: {
+        name,
+        kind,
+        ...(kind === "OTHER" && {
+          metadata: withoutOccupancy(readMetadata(computer)),
+        }),
+      },
+    });
+    await tx.auditLog.create({
+      data: {
+        actorId: actor.id,
+        targetLabel: name,
+        action: "COMPUTER_UPDATED",
+        diff,
+      },
+    });
+    return updated;
+  });
+}
+
 /** Not permanent: the machine comes back the next time its agent pings. */
 export async function deleteComputer(
   prisma: PrismaClient,
   id: string,
   actor: Actor,
 ) {
-  ensureCanAdminister(actor);
+  ensureCanManageComputers(actor);
 
   const computer = await prisma.computer.findUnique({ where: { id } });
   if (!computer) throw new NotFoundError();

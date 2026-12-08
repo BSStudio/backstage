@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { COMPUTER_KINDS } from "@/types";
 
 // Any agent may create a row under this id, so a typo in one workstation's config would
 // otherwise leave a stray machine on the page forever.
@@ -25,6 +26,17 @@ export const ComputerMetadataSchema = z.object({
 export const PingComputerSchema = z.object({
   metadata: ComputerMetadataSchema.default({}),
 });
+
+export const ComputerFormSchema = z.object({
+  name: z
+    .string({ error: "A név megadása kötelező" })
+    .trim()
+    .min(1, "A név megadása kötelező")
+    .max(40, "Legfeljebb 40 karakter"),
+  kind: z.enum(COMPUTER_KINDS, { error: "Válassz típust" }),
+});
+
+export const UpdateComputerSchema = ComputerFormSchema.partial();
 
 export type ComputerMetadata = z.infer<typeof ComputerMetadataSchema>;
 export type PingComputerInput = z.infer<typeof PingComputerSchema>;
