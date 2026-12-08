@@ -169,6 +169,19 @@ describe("sendEmail", () => {
     );
   });
 
+  it("says why when every address of the host refused the connection", async () => {
+    mockSendMail.mockRejectedValue(
+      new AggregateError([
+        new Error("connect ECONNREFUSED ::1:2583"),
+        new Error("connect ECONNREFUSED 127.0.0.1:2583"),
+      ]),
+    );
+
+    await expect(sendEmail(EMAIL)).rejects.toThrow(
+      "Email error: connect ECONNREFUSED ::1:2583, connect ECONNREFUSED 127.0.0.1:2583",
+    );
+  });
+
   // A relay can take the session and still refuse the address.
   it("fails when the member's address is refused", async () => {
     mockSendMail.mockResolvedValue({
