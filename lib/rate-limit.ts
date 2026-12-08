@@ -18,7 +18,7 @@ export function createRateLimiter(options: {
     consume(key: string): RateLimitResult {
       const now = Date.now();
 
-      // Key count is bounded by the number of service accounts or members, so a
+      // Key count is bounded by the number of service accounts, machines or members, so a
       // full sweep per call is cheaper than tracking expiry separately.
       for (const [existingKey, window] of windows) {
         if (window.expiresAt <= now) windows.delete(existingKey);

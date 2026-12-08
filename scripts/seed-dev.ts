@@ -244,17 +244,28 @@ function buildComputers(): Prisma.ComputerCreateManyInput[] {
     id,
     name,
     kind,
-    agentSub: `svc-${id}-agent`,
-    lastSeenAt: new Date(NOW.getTime() - minutesAgo * 60_000),
+    lastSeenAt:
+      minutesAgo === null
+        ? null
+        : new Date(NOW.getTime() - minutesAgo * 60_000),
     metadata,
   }));
 }
 
-// A machine that was retired, so COMPUTER_DELETED has something to render on /admin/audit.
+// One machine added and one retired, so both actions render on /admin/audit.
 function buildComputerAudit(
   devUser: DevUser,
 ): Prisma.AuditLogCreateManyInput[] {
   return [
+    {
+      actorId: devUser.id,
+      targetLabel: "Hangos PC",
+      action: "COMPUTER_CREATED" as const,
+      diff: {
+        created: { id: "hangos-pc", name: "Hangos PC", kind: "OTHER" },
+      },
+      createdAt: daysAgo(1),
+    },
     {
       actorId: devUser.id,
       targetLabel: "NLE5",

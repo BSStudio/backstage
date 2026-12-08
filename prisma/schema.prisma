@@ -66,7 +66,9 @@ enum AuditAction {
   APP_LINK_CREATED
   APP_LINK_UPDATED
   APP_LINK_DELETED
+  COMPUTER_CREATED
   COMPUTER_UPDATED
+  COMPUTER_INSTALL_CODE_ISSUED
   COMPUTER_DELETED
   SHORT_LINK_CREATED
   SHORT_LINK_UPDATED
@@ -272,21 +274,22 @@ model AppLink {
 
 // ─── Computers ────────────────────────────────────────────────────────────────
 
-// A studio workstation. Created by its own agent on first ping rather than by an admin:
-// the machine is the only thing that knows it exists.
 model Computer {
-  // The slug in the agent's config, e.g. "nle4". Not a generated key — it is what the ping
-  // URL names, so it has to be readable off the machine.
-  id          String        @id
-  name        String
-  kind        ComputerKind  @default(EDITING)
-  // The service account that claimed this id; a different one pinging it is refused.
-  agentSub    String
-  lastSeenAt  DateTime
+  // Chosen when the machine is added, e.g. "nle4". Not a generated key: it is the host name
+  // an .rdp file addresses.
+  id                   String       @id
+  name                 String
+  kind                 ComputerKind @default(EDITING)
+  // Digests only, the agent holds the token. Null until an install code is redeemed.
+  tokenHash            String?      @unique
+  installCodeHash      String?      @unique
+  installCodeExpiresAt DateTime?
+  // Null until the first ping.
+  lastSeenAt           DateTime?
   // What the agent reports: OS, load, signed-in user. JSON so it widens without a migration.
-  metadata    Json
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  metadata             Json         @default("{}")
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
 }
 
 // ─── Short Links ──────────────────────────────────────────────────────────────

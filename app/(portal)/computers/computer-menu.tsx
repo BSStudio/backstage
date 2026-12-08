@@ -99,8 +99,9 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Törlés megerősítése</AlertDialogTitle>
             <AlertDialogDescription>
-              A(z) {name} lekerül a listáról. Ha az agent még fut, a következő
-              ping után újra meg fog jelenni.
+              A(z) {name} lekerül a listáról, és a rajta futó agent nem tud
+              többé pingelni. Ha vissza akarod tenni, az agentet is újra kell
+              telepíteni.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

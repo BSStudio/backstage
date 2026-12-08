@@ -37,27 +37,30 @@ describe("proxy", () => {
     expect(mockGetSessionCookie).not.toHaveBeenCalled();
   });
 
-  // The agent carries a bearer token instead of a session cookie; the route authenticates
-  // it itself.
-  it("lets the computer endpoints past the cookie check", async () => {
-    const response = await proxy(request("/api/computers/nle4/ping", "POST"));
-
-    expect(response.status).toBe(200);
-    expect(mockGetSessionCookie).not.toHaveBeenCalled();
-  });
-
-  // The exemption is the ping path, not the prefix: a route added beside it must not inherit
-  // it, and the .rdp download shares even the [id] segment.
-  it.each(["/api/computers", "/api/computers/nle4/rdp"])(
-    "still guards %s",
+  // The agent carries its own credential instead of a session cookie; the routes check it.
+  it.each(["/api/computers/enroll", "/api/computers/ping"])(
+    "lets %s past the cookie check",
     async (path) => {
-      mockGetSessionCookie.mockReturnValue(null);
+      const response = await proxy(request(path, "POST"));
 
-      const response = await proxy(request(path));
-
-      expect(response.status).toBe(401);
+      expect(response.status).toBe(200);
+      expect(mockGetSessionCookie).not.toHaveBeenCalled();
     },
   );
+
+  // The exemption is those two paths, not the prefix: a route added beside them must not
+  // inherit it. "ping" is a valid machine id too.
+  it.each([
+    "/api/computers",
+    "/api/computers/nle4/rdp",
+    "/api/computers/ping/rdp",
+  ])("still guards %s", async (path) => {
+    mockGetSessionCookie.mockReturnValue(null);
+
+    const response = await proxy(request(path));
+
+    expect(response.status).toBe(401);
+  });
 
   it("lets an authenticated request through", async () => {
     mockGetSessionCookie.mockReturnValue("a-session-token");

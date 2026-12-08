@@ -8,7 +8,7 @@ Three independent uses:
 2. **User/group management (REST)** — `lib/authentik/*`, using `AUTHENTIK_URL`, `AUTHENTIK_API_TOKEN`
 3. **Machine-to-machine tokens** — client credentials against the *same* provider as login, no extra config beyond `AUTHENTIK_GROUP_API_CLIENTS`
 
-Group **names** (matched against the OIDC groups claim): `AUTHENTIK_GROUP_LEADERSHIP`, `AUTHENTIK_GROUP_ADMIN` for role resolution, `AUTHENTIK_GROUP_API_CLIENTS` for API clients and `AUTHENTIK_GROUP_COMPUTER_AGENTS` for workstation agents.
+Group **names** (matched against the OIDC groups claim): `AUTHENTIK_GROUP_LEADERSHIP`, `AUTHENTIK_GROUP_ADMIN` for role resolution and `AUTHENTIK_GROUP_API_CLIENTS` for API clients.
 
 Group **UUIDs** (used by the sync layer): `AUTHENTIK_GROUP_CANDIDATE_CANDIDATE`, `AUTHENTIK_GROUP_CANDIDATE`, `AUTHENTIK_GROUP_MEMBER`, `AUTHENTIK_GROUP_ALUMNI` (covers both alumni statuses), and `AUTHENTIK_GROUP_LEADERSHIP_UUID` — note this is a *different* variable from `AUTHENTIK_GROUP_LEADERSHIP`, which holds a name.
 

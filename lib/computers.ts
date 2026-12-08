@@ -5,7 +5,10 @@ export const COMPUTER_ONLINE_WINDOW_MS = 3 * 60_000;
 
 export const COMPUTER_REFRESH_MS = 30_000;
 
-export const COMPUTER_STATUSES = ["ONLINE", "OFFLINE"] as const;
+export const INSTALL_CODE_VALID_MINUTES = 60;
+
+/** Pending means the agent has never pinged. */
+export const COMPUTER_STATUSES = ["ONLINE", "OFFLINE", "PENDING"] as const;
 
 export type ComputerStatus = (typeof COMPUTER_STATUSES)[number];
 
@@ -19,9 +22,10 @@ export function formatComputerName(id: string): string {
 }
 
 export function computerStatus(
-  lastSeenAt: Date,
+  lastSeenAt: Date | null,
   now: Date = new Date(),
 ): ComputerStatus {
+  if (!lastSeenAt) return "PENDING";
   const since = now.getTime() - lastSeenAt.getTime();
   return since < COMPUTER_ONLINE_WINDOW_MS ? "ONLINE" : "OFFLINE";
 }
@@ -64,6 +68,8 @@ export function computerVerdict(computer: {
   status: ComputerStatus;
   metadata: ComputerMetadata;
 }): ComputerVerdict {
+  if (computer.status === "PENDING")
+    return { tone: "OFFLINE", label: "Telepítésre vár", user: null };
   if (computer.status === "OFFLINE")
     return { tone: "OFFLINE", label: "Offline", user: null };
 

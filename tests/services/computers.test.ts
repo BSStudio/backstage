@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Computer, Prisma } from "@/app/generated/prisma/client";
+import { hashComputerSecret } from "@/lib/computer-tokens";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import type { Actor } from "@/lib/permissions";
 import {
+  authenticateComputer,
   buildComputerRdp,
+  createComputer,
   deleteComputer,
+  issueInstallCode,
   listComputers,
   recordComputerPing,
+  redeemInstallCode,
   updateComputer,
 } from "@/lib/services/computers";
 import { getTestPrisma } from "../setup";
@@ -13,8 +19,6 @@ import { getTestPrisma } from "../setup";
 const ADMIN: Actor = { id: "admin-id", role: "ADMIN" };
 const LEADER: Actor = { id: "leader-id", role: "LEADER" };
 const MEMBER: Actor = { id: "member-id", role: "MEMBER" };
-
-const AGENT = { sub: "agent-nle4-sub" };
 
 const PING = {
   metadata: {
@@ -28,6 +32,20 @@ const PING = {
   },
 };
 
+function addComputer(
+  data: Partial<Prisma.ComputerCreateInput> = {},
+): Promise<Computer> {
+  return getTestPrisma().computer.create({
+    data: {
+      id: "nle4",
+      name: "NLE4",
+      tokenHash: hashComputerSecret("nle4-token"),
+      lastSeenAt: new Date(),
+      ...data,
+    },
+  });
+}
+
 beforeEach(async () => {
   await getTestPrisma().member.createMany({
     data: [ADMIN, LEADER].map(({ id }) => ({
@@ -40,142 +58,317 @@ beforeEach(async () => {
   });
 });
 
-describe("recordComputerPing", () => {
-  it("registers a machine on its first ping", async () => {
+describe("createComputer", () => {
+  const INPUT = { id: "nle4", name: "NLE4", kind: "EDITING" };
+
+  it("adds a machine that waits for its agent, and returns its install code", async () => {
     const prisma = getTestPrisma();
 
-    const { computer, registered } = await recordComputerPing(
+    const issued = await createComputer(
       prisma,
-      "nle4",
-      PING,
-      AGENT,
+      { id: " ingest ", name: " Ingest ", kind: "OTHER" },
+      LEADER,
     );
 
-    expect(registered).toBe(true);
-    expect(computer.id).toBe("nle4");
-    expect(computer.name).toBe("NLE4");
-    expect(computer.kind).toBe("EDITING");
-    expect(computer.agentSub).toBe(AGENT.sub);
-    expect(computer.metadata).toMatchObject({ os: "Windows 11 Pro" });
-    expect(await prisma.computer.count()).toBe(1);
-  });
-
-  it("replaces the metadata and reports not registered on later pings", async () => {
-    const prisma = getTestPrisma();
-    await recordComputerPing(prisma, "nle4", PING, AGENT);
-
-    const { computer, registered } = await recordComputerPing(
-      prisma,
-      "nle4",
-      { metadata: { cpuPercent: 90 } },
-      AGENT,
-    );
-
-    expect(registered).toBe(false);
-    expect(computer.metadata).toEqual({ cpuPercent: 90 });
-    expect(await prisma.computer.count()).toBe(1);
-  });
-
-  it("moves lastSeenAt forward", async () => {
-    const prisma = getTestPrisma();
-    const first = await recordComputerPing(prisma, "nle4", PING, AGENT);
-
-    const second = await recordComputerPing(prisma, "nle4", PING, AGENT);
-
-    expect(second.computer.lastSeenAt.getTime()).toBeGreaterThanOrEqual(
-      first.computer.lastSeenAt.getTime(),
-    );
-  });
-
-  it("defaults metadata to an empty object", async () => {
-    const { computer } = await recordComputerPing(
-      getTestPrisma(),
-      "nle6",
-      {},
-      AGENT,
-    );
-
-    expect(computer.metadata).toEqual({});
-  });
-
-  it("strips metadata keys the agent is not allowed to report", async () => {
-    const { computer } = await recordComputerPing(
-      getTestPrisma(),
-      "nle6",
-      { metadata: { cpuPercent: 5, secrets: "nope" } },
-      AGENT,
-    );
-
-    expect(computer.metadata).toEqual({ cpuPercent: 5 });
-  });
-
-  it("keeps a null loggedInUser apart from an absent one", async () => {
-    const prisma = getTestPrisma();
-
-    const signedOut = await recordComputerPing(
-      prisma,
-      "nle4",
-      { metadata: { loggedInUser: null } },
-      AGENT,
-    );
-    const notReported = await recordComputerPing(
-      prisma,
-      "nle6",
-      { metadata: {} },
-      AGENT,
-    );
-
-    expect(signedOut.computer.metadata).toEqual({ loggedInUser: null });
-    expect(notReported.computer.metadata).toEqual({});
-  });
-
-  it("records the signed-in user and whether the screen is locked", async () => {
-    const { computer } = await recordComputerPing(
-      getTestPrisma(),
-      "nle4",
-      { metadata: { loggedInUser: "BSS\\nkovacs", locked: true } },
-      AGENT,
-    );
-
-    expect(computer.metadata).toEqual({
-      loggedInUser: "BSS\\nkovacs",
-      locked: true,
+    expect(issued).toEqual({
+      id: "ingest",
+      name: "Ingest",
+      code: expect.any(String),
     });
-  });
-
-  it("keeps no occupancy for a machine that is not an editing station", async () => {
-    const prisma = getTestPrisma();
-    await prisma.computer.create({
-      data: {
+    expect(await prisma.computer.findMany()).toMatchObject([
+      {
         id: "ingest",
         name: "Ingest",
         kind: "OTHER",
-        agentSub: AGENT.sub,
-        lastSeenAt: new Date(),
+        tokenHash: null,
+        installCodeHash: hashComputerSecret(issued.code),
+        lastSeenAt: null,
         metadata: {},
       },
+    ]);
+  });
+
+  it("records who added it, without the code", async () => {
+    const prisma = getTestPrisma();
+
+    await createComputer(prisma, INPUT, LEADER);
+
+    expect(await prisma.auditLog.findMany()).toMatchObject([
+      {
+        actorId: LEADER.id,
+        targetLabel: "NLE4",
+        action: "COMPUTER_CREATED",
+        diff: { created: INPUT },
+      },
+    ]);
+  });
+
+  it("refuses an id that is taken", async () => {
+    const prisma = getTestPrisma();
+    await addComputer();
+
+    await expect(createComputer(prisma, INPUT, LEADER)).rejects.toMatchObject({
+      userMessage: "Ez az azonosító már foglalt",
     });
+    expect(await prisma.auditLog.count()).toBe(0);
+  });
 
-    const { computer } = await recordComputerPing(
-      prisma,
-      "ingest",
-      { metadata: { cpuPercent: 5, loggedInUser: "ingest", locked: false } },
-      AGENT,
-    );
+  it("passes on a failure that is not about the id", async () => {
+    const prisma = getTestPrisma();
 
-    expect(computer.metadata).toEqual({ cpuPercent: 5 });
+    // The audit entry's foreign key fails.
+    const error = await createComputer(prisma, INPUT, {
+      id: "not-a-member",
+      role: "ADMIN",
+    }).catch((error) => error);
+
+    expect(error).toMatchObject({ code: "P2003" });
+    expect(await prisma.computer.count()).toBe(0);
   });
 
   it.each([
-    ["an uppercase slug", "NLE4"],
-    ["a slug with a slash", "nle/4"],
-    ["a single character", "n"],
-    ["a leading hyphen", "-nle4"],
-    ["an empty string", ""],
-  ])("rejects %s", async (_label, id) => {
+    ["an uppercase id", { id: "NLE4" }],
+    ["an id with a slash", { id: "nle/4" }],
+    ["a single-character id", { id: "n" }],
+    ["an id with a leading hyphen", { id: "-nle4" }],
+    ["no id", { id: undefined }],
+    ["a blank name", { name: " " }],
+    ["no type", { kind: undefined }],
+  ])("rejects %s", async (_label, input) => {
     await expect(
-      recordComputerPing(getTestPrisma(), id, PING, AGENT),
+      createComputer(getTestPrisma(), { ...INPUT, ...input }, LEADER),
     ).rejects.toThrow(ValidationError);
+  });
+
+  it("refuses a member", async () => {
+    await expect(
+      createComputer(getTestPrisma(), INPUT, MEMBER),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("issueInstallCode", () => {
+  it("returns a new code and records who asked for it", async () => {
+    const prisma = getTestPrisma();
+    await addComputer();
+
+    const issued = await issueInstallCode(prisma, "nle4", LEADER);
+
+    expect(issued).toMatchObject({ id: "nle4", name: "NLE4" });
+    const computer = await prisma.computer.findUnique({
+      where: { id: "nle4" },
+    });
+    expect(computer?.installCodeHash).toBe(hashComputerSecret(issued.code));
+    expect(await prisma.auditLog.findMany()).toMatchObject([
+      {
+        actorId: LEADER.id,
+        targetLabel: "NLE4",
+        action: "COMPUTER_INSTALL_CODE_ISSUED",
+        diff: {
+          installCodeExpiresAt: {
+            old: null,
+            new: computer?.installCodeExpiresAt?.toISOString(),
+          },
+        },
+      },
+    ]);
+  });
+
+  it("makes the previous code worthless", async () => {
+    const prisma = getTestPrisma();
+    await addComputer();
+    const first = await issueInstallCode(prisma, "nle4", LEADER);
+
+    const second = await issueInstallCode(prisma, "nle4", LEADER);
+
+    expect(await redeemInstallCode(prisma, { code: first.code })).toBeNull();
+    expect(
+      await redeemInstallCode(prisma, { code: second.code }),
+    ).toMatchObject({ computerId: "nle4" });
+  });
+
+  it("leaves the running agent's token working until the code is redeemed", async () => {
+    const prisma = getTestPrisma();
+    await addComputer();
+
+    const { code } = await issueInstallCode(prisma, "nle4", LEADER);
+    expect(await authenticateComputer(prisma, "nle4-token")).not.toBeNull();
+
+    await redeemInstallCode(prisma, { code });
+    expect(await authenticateComputer(prisma, "nle4-token")).toBeNull();
+  });
+
+  it("throws NotFoundError for an unknown machine", async () => {
+    await expect(
+      issueInstallCode(getTestPrisma(), "nope", LEADER),
+    ).rejects.toThrow(NotFoundError);
+  });
+
+  it("refuses a member", async () => {
+    await addComputer();
+
+    await expect(
+      issueInstallCode(getTestPrisma(), "nle4", MEMBER),
+    ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe("redeemInstallCode", () => {
+  beforeEach(async () => {
+    await addComputer({
+      tokenHash: null,
+      lastSeenAt: null,
+      installCodeHash: hashComputerSecret("the-code"),
+      installCodeExpiresAt: new Date(Date.now() + 60_000),
+    });
+  });
+
+  it("exchanges the code for a token that signs the machine in", async () => {
+    const prisma = getTestPrisma();
+
+    const enrolled = await redeemInstallCode(prisma, { code: "the-code" });
+
+    expect(enrolled).toMatchObject({ computerId: "nle4", name: "NLE4" });
+    expect(
+      await authenticateComputer(prisma, enrolled?.token ?? ""),
+    ).toMatchObject({ id: "nle4" });
+  });
+
+  it("works once", async () => {
+    const prisma = getTestPrisma();
+    await redeemInstallCode(prisma, { code: "the-code" });
+
+    expect(await redeemInstallCode(prisma, { code: "the-code" })).toBeNull();
+  });
+
+  it("lets only one of several simultaneous calls win", async () => {
+    const prisma = getTestPrisma();
+
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        redeemInstallCode(prisma, { code: "the-code" }),
+      ),
+    );
+
+    const winners = results.filter((result) => result !== null);
+    expect(winners).toHaveLength(1);
+    expect(await authenticateComputer(prisma, winners[0].token)).not.toBeNull();
+  });
+
+  it("refuses an expired code", async () => {
+    const prisma = getTestPrisma();
+    await prisma.computer.update({
+      where: { id: "nle4" },
+      data: { installCodeExpiresAt: new Date(Date.now() - 1000) },
+    });
+
+    expect(await redeemInstallCode(prisma, { code: "the-code" })).toBeNull();
+  });
+
+  it("refuses an unknown code", async () => {
+    expect(
+      await redeemInstallCode(getTestPrisma(), { code: "another-code" }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["no body", null],
+    ["no code", {}],
+    ["a blank code", { code: "  " }],
+  ])("rejects %s", async (_label, input) => {
+    await expect(redeemInstallCode(getTestPrisma(), input)).rejects.toThrow(
+      ValidationError,
+    );
+  });
+});
+
+describe("authenticateComputer", () => {
+  it("finds the machine a token belongs to", async () => {
+    await addComputer();
+
+    expect(
+      await authenticateComputer(getTestPrisma(), "nle4-token"),
+    ).toMatchObject({ id: "nle4" });
+  });
+
+  it("knows no machine by an unknown token", async () => {
+    await addComputer();
+
+    expect(await authenticateComputer(getTestPrisma(), "other")).toBeNull();
+  });
+});
+
+describe("recordComputerPing", () => {
+  it("stores what the agent reported, and when", async () => {
+    const before = new Date("2026-09-03T12:00:00Z");
+    const computer = await addComputer({ lastSeenAt: before });
+
+    const updated = await recordComputerPing(getTestPrisma(), computer, PING);
+
+    expect(updated?.metadata).toEqual(PING.metadata);
+    expect(updated?.lastSeenAt?.getTime()).toBeGreaterThan(before.getTime());
+  });
+
+  it("replaces the previous report", async () => {
+    const computer = await addComputer({ metadata: PING.metadata });
+
+    const updated = await recordComputerPing(getTestPrisma(), computer, {
+      metadata: { cpuPercent: 90 },
+    });
+
+    expect(updated?.metadata).toEqual({ cpuPercent: 90 });
+  });
+
+  it.each([
+    ["defaults metadata to an empty object", {}, {}],
+    [
+      "strips metadata keys the agent is not allowed to report",
+      { metadata: { cpuPercent: 5, secrets: "nope" } },
+      { cpuPercent: 5 },
+    ],
+    [
+      "keeps a null loggedInUser apart from an absent one",
+      { metadata: { loggedInUser: null } },
+      { loggedInUser: null },
+    ],
+  ])("%s", async (_label, body, metadata) => {
+    const computer = await addComputer();
+
+    const updated = await recordComputerPing(getTestPrisma(), computer, body);
+
+    expect(updated?.metadata).toEqual(metadata);
+  });
+
+  it("keeps no occupancy for a machine that is not an editing station", async () => {
+    const computer = await addComputer({ kind: "OTHER" });
+
+    const updated = await recordComputerPing(getTestPrisma(), computer, {
+      metadata: { cpuPercent: 5, loggedInUser: "ingest", locked: false },
+    });
+
+    expect(updated?.metadata).toEqual({ cpuPercent: 5 });
+  });
+
+  it("writes nothing for a machine deleted since it signed in", async () => {
+    const prisma = getTestPrisma();
+    const computer = await addComputer();
+    await deleteComputer(prisma, "nle4", LEADER);
+
+    expect(await recordComputerPing(prisma, computer, PING)).toBeNull();
+    expect(await prisma.computer.count()).toBe(0);
+  });
+
+  it("writes nothing for a machine reinstalled since it signed in", async () => {
+    const prisma = getTestPrisma();
+    const computer = await addComputer({ lastSeenAt: null });
+    const { code } = await issueInstallCode(prisma, "nle4", LEADER);
+    await redeemInstallCode(prisma, { code });
+
+    expect(await recordComputerPing(prisma, computer, PING)).toBeNull();
+    expect(await prisma.computer.findFirst()).toMatchObject({
+      lastSeenAt: null,
+      metadata: {},
+    });
   });
 
   it.each([
@@ -184,55 +377,35 @@ describe("recordComputerPing", () => {
     ["an out-of-range percentage", { metadata: { cpuPercent: 120 } }],
     ["a non-numeric percentage", { metadata: { cpuPercent: "12" } }],
   ])("rejects a ping with %s", async (_label, body) => {
+    const computer = await addComputer();
+
     await expect(
-      recordComputerPing(getTestPrisma(), "nle4", body, AGENT),
+      recordComputerPing(getTestPrisma(), computer, body),
     ).rejects.toThrow(ValidationError);
-  });
-
-  it("refuses an agent that did not claim the machine", async () => {
-    const prisma = getTestPrisma();
-    await recordComputerPing(prisma, "nle4", PING, AGENT);
-
-    await expect(
-      recordComputerPing(prisma, "nle4", PING, { sub: "agent-nle6-sub" }),
-    ).rejects.toThrow(ForbiddenError);
-
-    const computer = await prisma.computer.findUnique({
-      where: { id: "nle4" },
-    });
-    expect(computer?.agentSub).toBe(AGENT.sub);
   });
 });
 
 describe("listComputers", () => {
-  it("returns an empty list when nothing has registered", async () => {
+  it("returns an empty list when there are no machines", async () => {
     expect(await listComputers(getTestPrisma())).toEqual([]);
   });
 
   it("orders by id and derives the status from the ping window", async () => {
-    const prisma = getTestPrisma();
     const now = new Date("2026-09-03T12:00:00Z");
-    await prisma.computer.createMany({
-      data: [
-        {
-          id: "nle7",
-          name: "Hetes",
-          kind: "OTHER",
-          agentSub: "s7",
-          lastSeenAt: new Date("2026-09-03T11:00:00Z"),
-          metadata: { cpuPercent: 3 },
-        },
-        {
-          id: "nle4",
-          name: "NLE4",
-          agentSub: "s4",
-          lastSeenAt: new Date("2026-09-03T11:59:00Z"),
-          metadata: { os: "Windows 11 Pro" },
-        },
-      ],
+    await addComputer({
+      id: "nle7",
+      name: "Hetes",
+      kind: "OTHER",
+      tokenHash: null,
+      lastSeenAt: new Date("2026-09-03T11:00:00Z"),
+      metadata: { cpuPercent: 3 },
+    });
+    await addComputer({
+      lastSeenAt: new Date("2026-09-03T11:59:00Z"),
+      metadata: { os: "Windows 11 Pro" },
     });
 
-    const computers = await listComputers(prisma, now);
+    const computers = await listComputers(getTestPrisma(), { now });
 
     expect(computers.map((c) => c.id)).toEqual(["nle4", "nle7"]);
     expect(computers.map((c) => c.name)).toEqual(["NLE4", "Hetes"]);
@@ -242,19 +415,20 @@ describe("listComputers", () => {
     expect(computers[1].status).toBe("OFFLINE");
   });
 
-  it("survives a row whose metadata no longer matches the schema", async () => {
+  it("leaves out a machine that has never pinged unless asked", async () => {
     const prisma = getTestPrisma();
-    await prisma.computer.create({
-      data: {
-        id: "nle4",
-        name: "NLE4",
-        agentSub: "s4",
-        lastSeenAt: new Date(),
-        metadata: "not an object",
-      },
-    });
+    await addComputer({ lastSeenAt: null });
 
-    const [computer] = await listComputers(prisma);
+    expect(await listComputers(prisma)).toEqual([]);
+    expect(await listComputers(prisma, { includePending: true })).toMatchObject(
+      [{ id: "nle4", status: "PENDING", lastSeenAt: null }],
+    );
+  });
+
+  it("survives a row whose metadata no longer matches the schema", async () => {
+    await addComputer({ metadata: "not an object" });
+
+    const [computer] = await listComputers(getTestPrisma());
 
     expect(computer.metadata).toEqual({});
   });
@@ -262,7 +436,7 @@ describe("listComputers", () => {
 
 describe("updateComputer", () => {
   beforeEach(async () => {
-    await recordComputerPing(getTestPrisma(), "nle4", PING, AGENT);
+    await addComputer({ metadata: PING.metadata });
   });
 
   it("changes the name and the type, and records both", async () => {
@@ -354,21 +528,9 @@ describe("updateComputer", () => {
 });
 
 describe("deleteComputer", () => {
-  async function seed() {
-    await getTestPrisma().computer.create({
-      data: {
-        id: "nle4",
-        name: "Négyes",
-        agentSub: AGENT.sub,
-        lastSeenAt: new Date(),
-        metadata: {},
-      },
-    });
-  }
-
   it("removes the machine and writes an audit entry", async () => {
     const prisma = getTestPrisma();
-    await seed();
+    await addComputer({ name: "Négyes" });
 
     expect(await deleteComputer(prisma, "nle4", LEADER)).toEqual({
       deleted: true,
@@ -391,7 +553,7 @@ describe("deleteComputer", () => {
   });
 
   it("refuses a member", async () => {
-    await seed();
+    await addComputer({ name: "Négyes" });
 
     await expect(
       deleteComputer(getTestPrisma(), "nle4", MEMBER),
@@ -406,7 +568,7 @@ describe("buildComputerRdp", () => {
     vi.stubEnv("COMPUTER_RDP_PORT", "13389");
     vi.stubEnv("COMPUTER_RDP_AD_DOMAIN", "BSS");
 
-    await recordComputerPing(getTestPrisma(), "nle4", PING, AGENT);
+    await addComputer();
   });
 
   afterEach(() => {
@@ -450,7 +612,7 @@ describe("buildComputerRdp", () => {
     );
   });
 
-  it("refuses a machine that has never pinged", async () => {
+  it("refuses an unknown machine", async () => {
     await expect(
       buildComputerRdp(getTestPrisma(), "nle9", "jkovacs"),
     ).rejects.toThrow(NotFoundError);

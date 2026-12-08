@@ -1,29 +1,30 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { requireApiClient } from "@/lib/api-client-auth";
+import { bearerToken, unauthorized } from "@/lib/bearer";
 import { mapServiceError, ValidationError } from "@/lib/errors";
 import { logger } from "@/lib/observability/logger";
 import prisma from "@/lib/prisma";
 import { createRateLimiter } from "@/lib/rate-limit";
-import { recordComputerPing } from "@/lib/services/computers";
-
-type Params = { params: Promise<{ id: string }> };
+import {
+  authenticateComputer,
+  recordComputerPing,
+} from "@/lib/services/computers";
 
 // An agent pings once a minute. Anything near this ceiling is a schedule misconfigured
 // into a loop, not a machine reporting faster than we asked.
 const rateLimiter = createRateLimiter({ limit: 10, windowMs: 60_000 });
 
-export async function POST(req: NextRequest, { params }: Params) {
-  const agent = await requireApiClient(req, "computerAgent");
-  if (agent instanceof NextResponse) return agent;
+export async function POST(req: NextRequest) {
+  const token = bearerToken(req);
+  const computer = token && (await authenticateComputer(prisma, token));
+  if (!computer) return unauthorized();
 
-  const { id } = await params;
-  // Service account names are not PII, so this is logged unscrubbed.
-  const caller = { computerId: id, sub: agent.sub, caller: agent.username };
-
-  const { allowed, retryAfterSeconds } = rateLimiter.consume(agent.sub);
+  const { allowed, retryAfterSeconds } = rateLimiter.consume(computer.id);
   if (!allowed) {
-    logger.warn("computers.ping", { ...caller, outcome: "rate_limited" });
+    logger.warn("computers.ping", {
+      computerId: computer.id,
+      outcome: "rate_limited",
+    });
     return NextResponse.json(
       { error: "Too many requests" },
       { status: 429, headers: { "Retry-After": String(retryAfterSeconds) } },
@@ -34,22 +35,15 @@ export async function POST(req: NextRequest, { params }: Params) {
   const body = await req.json().catch(() => null);
 
   try {
-    const { computer, registered } = await recordComputerPing(
-      prisma,
-      id,
-      body,
-      agent,
-    );
-    if (registered) {
-      logger.info("computers.ping", { ...caller, outcome: "registered" });
-    }
-    return NextResponse.json(
-      { id: computer.id, lastSeenAt: computer.lastSeenAt },
-      { status: registered ? 201 : 200 },
-    );
+    const updated = await recordComputerPing(prisma, computer, body);
+    if (!updated) return unauthorized();
+    return NextResponse.json({
+      id: updated.id,
+      lastSeenAt: updated.lastSeenAt,
+    });
   } catch (error) {
     logger.warn("computers.ping", {
-      ...caller,
+      computerId: computer.id,
       outcome: "error",
       message: (error as Error).message,
       // "Validation failed" alone names no field, and nobody reads an agent's 400 body.

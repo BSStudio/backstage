@@ -8,10 +8,7 @@ type SamplingContext = Parameters<
 const TRACES_SAMPLE_RATE = 0.5;
 
 /** The probes' health check and the agents' pings. */
-const UNTRACED_PATHS = [
-  /^\/api\/health\/?$/,
-  /^\/api\/computers\/[^/]+\/ping\/?$/,
-];
+const UNTRACED_PATHS = [/^\/api\/health\/?$/, /^\/api\/computers\/ping\/?$/];
 
 // Shared by all three runtimes, so no server-only imports: `instrumentation-client.ts`
 // pulls this into the browser bundle.

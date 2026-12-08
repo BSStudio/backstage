@@ -1,7 +1,7 @@
 # Repository structure
 
 - `app/(portal)/` — authenticated pages (members, apps, computers, admin, dashboard, and the email change confirmation)
-- `app/api/` — REST routes: `members/`, `members/[id]/{roles,avatar}`, `usernames/suggest`, `computers/[id]/ping`, `auth/[...all]`
+- `app/api/` — REST routes: `members/`, `members/[id]/{roles,avatar}`, `usernames/suggest`, `computers/{enroll,ping}`, `computers/[id]/rdp`, `auth/[...all]`
 - `app/avatars/[...path]/route.ts` — serves avatar bytes from whichever storage backend is active
 - `lib/services/` — business logic (`members.ts`, `sync-jobs.ts`, `usernames.ts`, `google-group.ts`, `audit.ts`, `app-links.ts`, `calendar.ts`, `computers.ts`, `website.ts`, `short-links.ts`, `data-review.ts`, `email-change.ts`). All real work happens here. `member-schemas.ts`, `google-group-schemas.ts`, `app-link-schemas.ts`, `computer-schemas.ts` and `short-link-schemas.ts` hold the Zod schemas, split out so client forms can import them; `pagination.ts` holds the page size and the skip/take arithmetic the paginated admin lists share
 - `lib/actions/` — Server Actions; thin wrappers around services. `result.ts` owns the `ActionResult` shape they all return, the two failure constants and `mapActionError`; `revalidate.ts` owns which pages a member mutation refreshes
@@ -18,7 +18,8 @@
 - `lib/api-response.ts` — `syncJson` / `syncJsonResource`, the answer every mutating route returns
 - `lib/toast.ts` — `toastSync`, the success-or-partial-failure toast every mutation raises
 - `lib/permissions.ts` — every role rule: `can*` predicates for the UI, `ensureCan*` guards that throw `ForbiddenError` for services
-- `lib/api-client-auth.ts` — bearer verification for machine-to-machine callers, one Authentik group per kind of caller
+- `lib/api-client-auth.ts` — verification of the Authentik tokens machine-to-machine callers send; `lib/bearer.ts` reads a bearer token off a request, for these and the workstation agents
+- `lib/computer-tokens.ts` — the install codes and tokens of the workstation agents, and their hash
 - `lib/carddav/` — the read-only CardDAV endpoint: `paths.ts` (URL shapes, recognised without loading the rest), `handler.ts` (method dispatch + Basic auth), `vcard.ts`, `xml.ts`. Served from `proxy.ts`, not `app/api/` — see [Architectural decisions](decisions.md)
 - `lib/rate-limit.ts` — in-memory fixed-window rate limiter. State is per process, so every limit it enforces is per replica; the single-replica deployment is what makes that correct
 - `lib/rdp.ts` — the `.rdp` file `/computers` hands out, and the three environment values that shape it. Separate from `lib/computers.ts` because client components import that one and would carry the environment read into the browser bundle

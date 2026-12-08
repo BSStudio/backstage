@@ -143,13 +143,12 @@ describe("tracesSampler", () => {
     } as unknown as Parameters<typeof tracesSampler>[0];
   }
 
-  it.each([
-    "GET /api/health",
-    "POST /api/computers/nle4/ping",
-    "POST /api/computers/[id]/ping",
-  ])("never traces %s", (name) => {
-    expect(tracesSampler(context(name))).toBe(0);
-  });
+  it.each(["GET /api/health", "POST /api/computers/ping"])(
+    "never traces %s",
+    (name) => {
+      expect(tracesSampler(context(name))).toBe(0);
+    },
+  );
 
   it("reads the path from the attributes when the name has none", () => {
     expect(tracesSampler(context("GET", { "url.path": "/api/health" }))).toBe(

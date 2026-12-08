@@ -20,12 +20,12 @@ const SECTIONS = [
 
 export default async function ComputersPage() {
   const actor = await pageActor();
-  const computers = await listComputers(prisma);
+  const canManage = canManageComputers(actor.role);
+  const computers = await listComputers(prisma, { includePending: canManage });
   const sections = SECTIONS.map((section) => ({
     ...section,
     computers: computers.filter(({ kind }) => kind === section.kind),
   })).filter((section) => section.computers.length > 0);
-  const canManage = canManageComputers(actor.role);
   const canConnect = isRdpConfigured();
 
   return (
@@ -42,7 +42,7 @@ export default async function ComputersPage() {
       {computers.length === 0 ? (
         <Card className="p-6">
           <p className="text-muted-foreground">
-            Egyik gépről sem érkezett még ping.
+            Egyik számítógépről sem érkezett még ping.
           </p>
         </Card>
       ) : (

@@ -552,13 +552,14 @@ export interface SeedComputer {
   id: string;
   name: string;
   kind: ComputerKind;
-  minutesAgo: number;
+  /** Null for a machine that has never pinged. */
+  minutesAgo: number | null;
   metadata: ComputerMetadata;
 }
 
 // Four edit stations, between them covering every state a card renders: in use, signed in
 // but locked (which the portal reads as free), online but reporting no occupancy at all, and
-// offline. Then one computer that is not an edit station.
+// offline. Then two computers that are not edit stations, one still waiting for its agent.
 export const SEED_COMPUTERS: SeedComputer[] = [
   // No occupancy fields at all: what an agent sends when its session lookup failed. The card
   // has to stay neutral here rather than call the machine free.
@@ -629,6 +630,13 @@ export const SEED_COMPUTERS: SeedComputer[] = [
       diskPercent: 72,
       agentVersion: "v1.1.1",
     },
+  },
+  {
+    id: "hangos-pc",
+    name: "Hangos PC",
+    kind: "OTHER",
+    minutesAgo: null,
+    metadata: {},
   },
 ];
 

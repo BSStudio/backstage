@@ -16,7 +16,6 @@ beforeEach(async () => {
     data: {
       id: "nle4",
       name: "NLE4",
-      agentSub: "agent-nle4-sub",
       lastSeenAt: new Date(),
       metadata: {},
     },
@@ -92,7 +91,7 @@ describe("GET /api/computers/[id]/rdp", () => {
     );
   });
 
-  it("returns 404 for a machine that has never pinged", async () => {
+  it("returns 404 for an unknown machine", async () => {
     mockSession({ authentikUsername: "jkovacs" });
 
     const { GET } = await importRoute();
