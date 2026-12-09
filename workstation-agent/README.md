@@ -17,7 +17,7 @@ To test a branch, replace the version in the command, both in the URL and after 
 
 ## What the installer sets up
 
-Everything lands in `C:\ProgramData\BSS\backstage-agent\`, readable only by SYSTEM and Administrators.
+Everything lands in `C:\Program Files\BSS\backstage-agent\`, readable only by SYSTEM and Administrators.
 
 It runs as SYSTEM under a scheduled task named `BSS Backstage Agent`, so it starts before anyone logs on, survives logoff, and a standard user cannot stop it. It restarts itself on a crash, and a trigger every five minutes picks it back up if it is killed outright.
 
@@ -47,3 +47,14 @@ A healthy agent logs once at startup and stays quiet. A failing one logs the fir
 ```
 
 Kills the running agent — unregistering the task alone leaves it looping with its token in memory — then removes the task, the folder and the event source. Delete the computer from `/computers` too: that revokes its token, and otherwise it sits there offline forever.
+
+## Remove an agent older than v1.5.0
+
+Older agents were installed into `C:\ProgramData\BSS\backstage-agent\`. Nothing deletes that folder automatically: any user can create one there, and could trick an administrator's delete into removing other files. So do this only on a computer that had an older agent.
+
+1. [Install](#install) the new agent, or [uninstall](#uninstall) if the computer no longer needs one. Either way the old agent stops.
+2. Delete its folder from an **elevated** Windows PowerShell:
+
+   ```powershell
+   Remove-Item 'C:\ProgramData\BSS\backstage-agent' -Recurse -Force
+   ```

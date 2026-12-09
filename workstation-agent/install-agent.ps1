@@ -15,7 +15,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$InstallDir = "$env:ProgramData\BSS\backstage-agent"
+# Only administrators can create folders here, so nobody can keep access to this one by
+# creating it first.
+$InstallDir = "$env:ProgramFiles\BSS\backstage-agent"
 $TaskName = 'BSS Backstage Agent'
 $EventSource = 'BackstageAgent'
 $AgentScript = 'backstage-agent.ps1'
@@ -31,7 +33,8 @@ $AgentScript = 'backstage-agent.ps1'
 function Stop-RunningAgents {
     Get-CimInstance Win32_Process -Filter "Name = 'powershell.exe'" |
         Where-Object {
-            if (-not ($_.CommandLine -and $_.CommandLine -like "*$InstallDir\$AgentScript*")) { return $false }
+            # Under any root: older versions were installed into ProgramData.
+            if (-not ($_.CommandLine -and $_.CommandLine -like "*\BSS\backstage-agent\$AgentScript*")) { return $false }
             # A process that exits between the enumeration and this call raises a terminating
             # CimException under $ErrorActionPreference = 'Stop', which would abort the install
             # or the uninstall around it rather than skip one row.
@@ -63,11 +66,8 @@ New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 
 # The ACL is the real boundary around the credential, so it is set before the secret lands.
 # SIDs rather than names: "Administrators" is localised, S-1-5-32-544 is not.
-# Ownership first: whoever created the directory keeps WRITE_DAC over it otherwise.
-# $ErrorActionPreference does not cover a native exit code, and a directory under ProgramData
+# $ErrorActionPreference does not cover a native exit code, and a directory under Program Files
 # inherits Users:(RX) — so an unchecked failure here leaves the secret readable by anyone.
-icacls $InstallDir /setowner '*S-1-5-32-544' | Out-Null
-if ($LASTEXITCODE -ne 0) { throw "Could not take ownership of $InstallDir." }
 icacls $InstallDir /inheritance:r /grant '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to $InstallDir." }
 

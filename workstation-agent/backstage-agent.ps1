@@ -5,10 +5,13 @@
 
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = "$env:ProgramData\BSS\backstage-agent\config.json"
+    [string]$ConfigPath
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Not a parameter default: Windows PowerShell leaves $PSScriptRoot empty there.
+if (-not $ConfigPath) { $ConfigPath = Join-Path $PSScriptRoot 'config.json' }
 
 # Overwritten from the config below with the ref the bootstrap installed, so the
 # portal can say which machines are still on an old agent.
