@@ -47,6 +47,7 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [install, setInstall] = useState<AgentInstall | null>(null);
+  const [installing, setInstalling] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isIssuing, startIssuing] = useTransition();
   const [isDeleting, startDeleting] = useTransition();
@@ -75,6 +76,7 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
         return;
       }
       setInstall(result.data);
+      setInstalling(true);
     });
   }
 
@@ -136,12 +138,7 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
         </DialogContent>
       </Dialog>
 
-      <Dialog
-        open={install !== null}
-        onOpenChange={(open) => {
-          if (!open) setInstall(null);
-        }}
-      >
+      <Dialog open={installing} onOpenChange={setInstalling}>
         <DialogContent className="sm:max-w-xl">
           {install && <InstallCommand {...install} />}
         </DialogContent>

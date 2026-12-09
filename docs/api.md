@@ -20,7 +20,7 @@
 
 `/api/carddav` — read-only CardDAV, and **not a route handler**: PROPFIND and REPORT never reach one, so `proxy.ts` serves the whole tree (see [Architectural decisions](decisions.md)). `/.well-known/carddav` 301s to it, `/api/carddav/principal/` is the principal (Apple's `/principals` is an alias for it), and `/api/carddav/addressbook/` holds one `<id>.vcf` per member still around — archived members and plain `ALUMNI` are left out, `ACTIVE_ALUMNI` are not. Reads `APP_URL` to absolutise avatar URLs.
 
-`POST /api/computers/enroll` — exchanges a workstation's install code for its token (see [Workstation agents](auth.md#workstation-agents)). The body is `{ code }`, the answer `{ computerId, name, token }`. An unknown, used or expired code gets the same 401. The code travels in the body so that no access log records it.
+`POST /api/computers/enroll` — exchanges a workstation's install code for its token (see [Workstation agents](auth.md#workstation-agents)). The body is `{ code }`, the answer `{ computerId, token }`. An unknown, used or expired code gets the same 401. The code travels in the body so that no access log records it.
 
 `POST /api/computers/ping` — a workstation agent's heartbeat. Its bearer token says which machine it is; the body is `{ metadata }`. Answers 401 to an unknown token, which is also what a deleted or reinstalled machine's old one becomes. 10 requests per minute per machine — an agent pings once a minute, so anything near that ceiling is a schedule misconfigured into a loop.
 

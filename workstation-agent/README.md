@@ -11,7 +11,7 @@ Windows PowerShell 5.1, which every Windows box already has. Nothing to install 
 
 The command downloads the scripts at the version Backstage runs and exchanges its code for the computer's own token. The first ping arrives within a minute.
 
-Reinstalling works the same way. The agent already there keeps running until the code is exchanged, so a failed command breaks nothing.
+Reinstalling works the same way. The agent already there keeps running until the code is exchanged, so an expired command breaks nothing. A command that fails after that has used up its code: get a new one.
 
 To test a branch, replace the version in the command, both in the URL and after `-Ref`.
 
@@ -38,7 +38,7 @@ A healthy agent logs once at startup and stays quiet. A failing one logs the fir
 | --- | --- |
 | The installer says the command has expired or was already used | Get a new one from `/computers` |
 | `401` in the event log | The computer was deleted from `/computers`, or a newer install command of it was run on another machine |
-| Nothing in the event log | The installer did not finish; the event source is registered by it |
+| Nothing in the event log | The installer did not finish |
 
 ## Uninstall
 

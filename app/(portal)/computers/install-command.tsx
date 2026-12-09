@@ -14,7 +14,7 @@ export function InstallCommand({ name, command }: AgentInstall) {
         <DialogTitle>Agent telepítése: {name}</DialogTitle>
         <DialogDescription>
           Illeszd be ezt a parancsot a számítógépen egy rendszergazdaként
-          indított PowerShellbe. Egyszer használható,{" "}
+          indított Windows PowerShellbe. Egyszer használható,{" "}
           {INSTALL_CODE_VALID_MINUTES} percig érvényes.
         </DialogDescription>
       </DialogHeader>

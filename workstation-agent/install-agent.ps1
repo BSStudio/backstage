@@ -57,7 +57,7 @@ if ($Uninstall) {
     return
 }
 
-# ─── Folder ──────────────────────────────────────────────────────────────────
+# ─── Folder and event source ─────────────────────────────────────────────────
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 
@@ -70,6 +70,10 @@ icacls $InstallDir /setowner '*S-1-5-32-544' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not take ownership of $InstallDir." }
 icacls $InstallDir /inheritance:r /grant '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Could not restrict access to $InstallDir." }
+
+if (-not [Diagnostics.EventLog]::SourceExists($EventSource)) {
+    New-EventLog -LogName Application -Source $EventSource
+}
 
 # ─── Token ───────────────────────────────────────────────────────────────────
 
@@ -113,10 +117,6 @@ Add-Type -AssemblyName System.Security
     (Join-Path $InstallDir 'secret.dat'),
     [Security.Cryptography.ProtectedData]::Protect(
         [Text.Encoding]::UTF8.GetBytes($enrolled.token), $null, 'LocalMachine'))
-
-if (-not [Diagnostics.EventLog]::SourceExists($EventSource)) {
-    New-EventLog -LogName Application -Source $EventSource
-}
 
 # ─── Scheduled task ──────────────────────────────────────────────────────────
 

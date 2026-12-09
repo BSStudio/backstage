@@ -36,13 +36,12 @@ async function enroll(body: string) {
 }
 
 describe("POST /api/computers/enroll", () => {
-  it("exchanges the code for the machine's id, name and token", async () => {
+  it("exchanges the code for the machine's id and token", async () => {
     const response = await enroll(JSON.stringify({ code: CODE }));
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
       computerId: "nle4",
-      name: "NLE4",
       token: expect.any(String),
     });
   });

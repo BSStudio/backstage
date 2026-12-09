@@ -229,7 +229,7 @@ describe("redeemInstallCode", () => {
 
     const enrolled = await redeemInstallCode(prisma, { code: "the-code" });
 
-    expect(enrolled).toMatchObject({ computerId: "nle4", name: "NLE4" });
+    expect(enrolled).toMatchObject({ computerId: "nle4" });
     expect(
       await authenticateComputer(prisma, enrolled?.token ?? ""),
     ).toMatchObject({ id: "nle4" });
@@ -391,11 +391,26 @@ describe("listComputers", () => {
     expect(await listComputers(getTestPrisma())).toEqual([]);
   });
 
-  it("orders by id and derives the status from the ping window", async () => {
+  it("orders by name, numbers by their value", async () => {
+    const names = ["NLE10", "Zárt", "NLE3", "Ági"];
+    for (const [index, name] of names.entries())
+      await addComputer({ id: `pc${index}`, name, tokenHash: null });
+
+    const computers = await listComputers(getTestPrisma());
+
+    expect(computers.map((c) => c.name)).toEqual([
+      "Ági",
+      "NLE3",
+      "NLE10",
+      "Zárt",
+    ]);
+  });
+
+  it("derives the status from the ping window", async () => {
     const now = new Date("2026-09-03T12:00:00Z");
     await addComputer({
       id: "nle7",
-      name: "Hetes",
+      name: "NLE7",
       kind: "OTHER",
       tokenHash: null,
       lastSeenAt: new Date("2026-09-03T11:00:00Z"),
@@ -409,7 +424,6 @@ describe("listComputers", () => {
     const computers = await listComputers(getTestPrisma(), { now });
 
     expect(computers.map((c) => c.id)).toEqual(["nle4", "nle7"]);
-    expect(computers.map((c) => c.name)).toEqual(["NLE4", "Hetes"]);
     expect(computers.map((c) => c.kind)).toEqual(["EDITING", "OTHER"]);
     expect(computers[0].status).toBe("ONLINE");
     expect(computers[0].metadata).toEqual({ os: "Windows 11 Pro" });

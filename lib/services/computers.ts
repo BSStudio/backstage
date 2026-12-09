@@ -65,7 +65,9 @@ export async function listComputers(
     where: includePending ? {} : { lastSeenAt: { not: null } },
     orderBy: { id: "asc" },
   });
-  return computers.map((computer) => toView(computer, now));
+  return computers
+    .map((computer) => toView(computer, now))
+    .sort((a, b) => a.name.localeCompare(b.name, "hu", { numeric: true }));
 }
 
 // Sessions on the other computers never time out, so a signed-in user says nothing about
@@ -176,7 +178,6 @@ export async function issueInstallCode(
 
 export interface EnrolledComputer {
   computerId: string;
-  name: string;
   token: string;
 }
 
@@ -201,12 +202,10 @@ export async function redeemInstallCode(
       installCodeHash: null,
       installCodeExpiresAt: null,
     },
-    select: { id: true, name: true },
+    select: { id: true },
   });
 
-  return computer
-    ? { computerId: computer.id, name: computer.name, token }
-    : null;
+  return computer ? { computerId: computer.id, token } : null;
 }
 
 export async function authenticateComputer(
@@ -269,7 +268,7 @@ export async function updateComputer(
       data: {
         name,
         kind,
-        ...(kind === "OTHER" && {
+        ...(diff.kind?.new === "OTHER" && {
           metadata: withoutOccupancy(readMetadata(computer)),
         }),
       },
