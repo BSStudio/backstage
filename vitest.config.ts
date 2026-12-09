@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
@@ -9,6 +9,8 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     setupFiles: ["./tests/setup.ts"],
+    // A run covers this checkout only; worktrees under .claude/worktrees/ are checkouts of their own.
+    exclude: [...configDefaults.exclude, ".claude/worktrees/**"],
     reporters: [
       "default",
       // Has no env guard of its own: it would emit ::error commands locally too.
