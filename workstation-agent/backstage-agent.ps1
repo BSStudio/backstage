@@ -5,12 +5,15 @@
 
 [CmdletBinding()]
 param(
-    [string]$ConfigPath = "$env:ProgramData\BSS\backstage-agent\config.json"
+    [string]$ConfigPath
 )
 
 $ErrorActionPreference = 'Stop'
 
-# Overwritten from the config below with the release tag the bootstrap installed, so the
+# Not a parameter default: Windows PowerShell leaves $PSScriptRoot empty there.
+if (-not $ConfigPath) { $ConfigPath = Join-Path $PSScriptRoot 'config.json' }
+
+# Overwritten from the config below with the ref the bootstrap installed, so the
 # portal can say which machines are still on an old agent.
 $script:AgentVersion = 'dev'
 $EventSource = 'BackstageAgent'
@@ -23,9 +26,6 @@ if ([Net.ServicePointManager]::SecurityProtocol -ne 0) {
     [Net.ServicePointManager]::SecurityProtocol =
         [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 }
-
-$script:Token = $null
-$script:TokenExpiresAt = [DateTime]::MinValue
 
 function Write-AgentLog {
     param(
@@ -174,42 +174,13 @@ function Get-Metadata {
     return $meta
 }
 
-function Get-AccessToken {
-    param($Config, [string]$Secret)
-
-    if ($script:Token -and (Get-Date) -lt $script:TokenExpiresAt) { return $script:Token }
-
-    # Authentik's issuer ends in a slash. Joining onto it unnormalised yields a double slash
-    # that discovery answers 404 to.
-    $issuer = $Config.issuer.TrimEnd('/')
-    $discovery = Invoke-RestMethod -Method Get -TimeoutSec 30 `
-        -Uri "$issuer/.well-known/openid-configuration"
-
-    # The service account's app password is the whole credential; the provider's client
-    # secret stays out of the workstation entirely.
-    $body = @{
-        grant_type = 'client_credentials'
-        client_id  = $Config.clientId
-        username   = $Config.username
-        password   = $Secret
-        scope      = 'openid profile'
-    }
-    $token = Invoke-RestMethod -Method Post -Uri $discovery.token_endpoint -Body $body -TimeoutSec 30
-
-    $script:Token = $token.access_token
-    $script:TokenExpiresAt = (Get-Date).AddSeconds([int]$token.expires_in - 60)
-    return $script:Token
-}
-
 function Send-Ping {
-    param($Config, [string]$Secret)
+    param($Config, [string]$Token)
 
-    $token = Get-AccessToken -Config $Config -Secret $Secret
     $body = @{ metadata = (Get-Metadata) } | ConvertTo-Json -Depth 4 -Compress
-    $uri = "$($Config.baseUrl.TrimEnd('/'))/api/computers/$($Config.computerId)/ping"
 
-    Invoke-RestMethod -Method Post -Uri $uri -TimeoutSec 30 -ContentType 'application/json' `
-        -Headers @{ Authorization = "Bearer $token" } -Body $body | Out-Null
+    Invoke-RestMethod -Method Post -Uri "$($Config.baseUrl)/api/computers/ping" -TimeoutSec 30 `
+        -ContentType 'application/json' -Headers @{ Authorization = "Bearer $Token" } -Body $body | Out-Null
 }
 
 # ─── Startup ─────────────────────────────────────────────────────────────────
@@ -225,13 +196,13 @@ $secretPath = Join-Path (Split-Path $ConfigPath -Parent) 'secret.dat'
 
 try {
     Add-Type -AssemblyName System.Security
-    $secret = [Text.Encoding]::UTF8.GetString(
+    $token = [Text.Encoding]::UTF8.GetString(
         [Security.Cryptography.ProtectedData]::Unprotect(
             [IO.File]::ReadAllBytes($secretPath), $null, 'LocalMachine'))
 }
 catch {
     Write-AgentLog -Level Error -EventId 1002 -Message `
-        "Could not read the app password from $secretPath. $($_.Exception.Message)"
+        "Could not read the token from $secretPath. $($_.Exception.Message)"
     exit 1
 }
 
@@ -254,7 +225,7 @@ Write-AgentLog -EventId 1000 -Message "Agent $script:AgentVersion started for $(
 $failures = 0
 while ($true) {
     try {
-        Send-Ping -Config $config -Secret $secret
+        Send-Ping -Config $config -Token $token
         if ($failures -gt 0) {
             Write-AgentLog -EventId 1003 -Message "Ping recovered after $failures failed attempts."
         }
@@ -262,13 +233,11 @@ while ($true) {
     }
     catch {
         $failures++
-        # Exiting would not fix an unreachable portal or a rejected credential. Only the
+        # Exiting would not fix an unreachable portal or a rejected token. Only the
         # first failure of a run is logged, or an outage fills the log a line a minute.
         if ($failures -eq 1) {
             Write-AgentLog -Level Warning -EventId 1004 -Message "Ping failed: $($_.Exception.Message)"
         }
-        # The token may simply have expired early; drop it so the next attempt re-mints.
-        $script:Token = $null
     }
 
     Start-Sleep -Seconds $interval

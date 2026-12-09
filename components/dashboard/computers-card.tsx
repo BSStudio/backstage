@@ -11,7 +11,9 @@ import { listComputers } from "@/lib/services/computers";
 import { cn } from "@/lib/utils";
 
 export async function ComputersCard() {
-  const computers = await listComputers(prisma);
+  const computers = (await listComputers(prisma)).filter(
+    ({ kind }) => kind === "EDITING",
+  );
   if (computers.length === 0) return null;
 
   const free = countFreeComputers(computers);
@@ -20,7 +22,7 @@ export async function ComputersCard() {
     <Card size="sm">
       <CardHeader className="flex items-center gap-2">
         <Monitor className="size-4 text-primary" />
-        <CardTitle className="flex-1 text-sm">Számítógépek</CardTitle>
+        <CardTitle className="flex-1 text-sm">Vágógépek</CardTitle>
         <span
           className={cn(
             "text-xs font-medium",

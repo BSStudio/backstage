@@ -50,6 +50,10 @@ describe("computerStatus", () => {
     expect(computerStatus(ago(86_400_000), NOW)).toBe("OFFLINE");
   });
 
+  it("is pending until the first ping", () => {
+    expect(computerStatus(null, NOW)).toBe("PENDING");
+  });
+
   it("defaults to the current time", () => {
     expect(computerStatus(new Date())).toBe("ONLINE");
   });
@@ -80,6 +84,14 @@ describe("formatLastSeen", () => {
 });
 
 describe("computerVerdict", () => {
+  it("says that a machine without an agent is waiting for one", () => {
+    expect(computerVerdict({ status: "PENDING", metadata: {} })).toEqual({
+      tone: "OFFLINE",
+      label: "Telepítésre vár",
+      user: null,
+    });
+  });
+
   it("says only that an offline machine is offline", () => {
     expect(
       computerVerdict({

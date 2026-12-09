@@ -12,7 +12,7 @@ On login `mapProfileToUser` reads the `groups` claim and derives a role, and car
 
 The handler mounts Better Auth's whole router, so `hooks.before` 404s every path outside `ALLOWED_AUTH_PATHS` (`lib/auth.ts`). Only the OIDC round trip (`/sign-in/social`, `/callback/:id`), `/get-session`, `/sign-out` and `/error` stay reachable; passwords, account linking and `/update-user` — which without `input: false` would let a member set their own `role` — belong to Authentik. A `databaseHooks.user.update.before` returning `false` would not do instead: the adapter then returns nothing and `/update-user` writes the client's values into the session cookie anyway.
 
-`proxy.ts` lets `/login`, `/api/auth`, `/api/usernames`, `/api/health`, `/monitoring` and the workstation agent's ping through, and turns everything else away when no session cookie is present. Only a `GET` or `HEAD` outside `/api/` is redirected to `/login` with the original path as `callbackUrl`; everything else — an API call, a Server Action `POST` on an expired session, a phone probing for a collection — gets a 401 JSON body. The rule is the method rather than the path prefix because only a browser navigation can act on a redirect: anything else resolves with the login HTML under a 200 and cannot tell that apart from a real answer. Its matcher excludes static assets and image extensions — which is why avatar URLs are readable without auth. `/api/usernames` is public to the proxy because it carries a bearer token instead of a session cookie; the route itself does the authenticating. The agent's ping is public for the same reason, but as a pattern rather than a prefix — a `GET /api/computers` added later must not inherit the exemption from its neighbour.
+`proxy.ts` lets `/login`, `/api/auth`, `/api/usernames`, `/api/health`, `/monitoring` and the workstation agent's two endpoints through, and turns everything else away when no session cookie is present. Only a `GET` or `HEAD` outside `/api/` is redirected to `/login` with the original path as `callbackUrl`; everything else — an API call, a Server Action `POST` on an expired session, a phone probing for a collection — gets a 401 JSON body. The rule is the method rather than the path prefix because only a browser navigation can act on a redirect: anything else resolves with the login HTML under a 200 and cannot tell that apart from a real answer. Its matcher excludes static assets and image extensions — which is why avatar URLs are readable without auth. `/api/usernames` is public to the proxy because it carries a bearer token instead of a session cookie; the route itself does the authenticating. The agent's endpoints are public for the same reason, but by their exact path rather than a prefix — a `GET /api/computers` added later must not inherit the exemption from its neighbours.
 
 CardDAV is checked ahead of all of that, and by method as well as by path: a WebDAV verb reaches `handleCardDav` wherever it is aimed, because a client hunting for a collection points them at arbitrary paths and cannot read a login page. `OPTIONS` is deliberately not one of them — it is also an ordinary CORS preflight.
 
@@ -31,15 +31,15 @@ The proxy only sees whether a cookie *exists*. `requireAuth()` is what rejects o
 
 `toActor(session)` in `lib/permissions.ts` reduces a session to the `{ id, role }` actor services take. It is typed structurally rather than on `Session`, so `lib/permissions.ts` pulls in neither `next/headers` nor better-auth — `components/app-sidebar.tsx` is a client component that imports it, and either would break the browser bundle.
 
-**Every rule lives in `lib/permissions.ts`.** Nothing else compares a role to a literal — the predicates (`canManageMembers`, `canViewAdminArea`, `canAdminister`, `canModifyMember`, `canManageShortLinks`) drive the UI, and the `ensureCan*` guards enforce it in the services. A route's `requirePermission` only fails the request earlier, before a body is parsed; it is not what makes the call safe.
+**Every rule lives in `lib/permissions.ts`.** Nothing else compares a role to a literal — the predicates (`canManageMembers`, `canViewAdminArea`, `canAdminister`, `canModifyMember`, `canManageShortLinks`, `canManageComputers`) drive the UI, and the `ensureCan*` guards enforce it in the services. A route's `requirePermission` only fails the request earlier, before a body is parsed; it is not what makes the call safe.
 
 `canManageShortLinks` has the same body as `canViewAdminArea` today and is a separate predicate on purpose: a short link is an open redirector on a studio domain, so narrowing who may *read* the admin area must never silently widen who may point one of those URLs anywhere.
 
 | Role | Derived from | Can |
 | --- | --- | --- |
 | `MEMBER` | everyone else | view member list, view/edit own profile, change own email by confirming the new address, confirm own data in a data review round |
-| `LEADER` | `AUTHENTIK_GROUP_LEADERSHIP` | + edit any member, change status, assign/remove roles, create, archive, reactivate; read the whole admin area — audit log, sync jobs, Google Group reconciliation, data review, app links, short links; create/retarget/delete a short link |
-| `ADMIN` | `AUTHENTIK_GROUP_ADMIN` | + retry failed sync jobs, force a full website sync, refresh and annotate the Google Group list, create/edit/reorder/delete app links, delete a computer, republish every short link, start a data review round |
+| `LEADER` | `AUTHENTIK_GROUP_LEADERSHIP` | + edit any member, change status, assign/remove roles, create, archive, reactivate; read the whole admin area — audit log, sync jobs, Google Group reconciliation, data review, app links, short links; create/retarget/delete a short link; add, rename, retype, reinstall and delete a computer |
+| `ADMIN` | `AUTHENTIK_GROUP_ADMIN` | + retry failed sync jobs, force a full website sync, refresh and annotate the Google Group list, create/edit/reorder/delete app links, republish every short link, start a data review round |
 
 The admin area splits on read vs write: `LEADER` sees every admin page, `ADMIN` is what the mutations on them require. Short links are the one exception — a leader creates and retargets them, because they are made for events a leader is already running, and only the whole-store republish is `ADMIN`.
 
@@ -49,11 +49,15 @@ The admin area splits on read vs write: `LEADER` sees every admin page, `ADMIN` 
 
 Other studio apps authenticate with Authentik **client credentials** against the same login provider — no second provider, application or redirect URI. One service account per consuming app, added to the group named by `AUTHENTIK_GROUP_API_CLIENTS`; the account's app password is the per-app secret, so revoking access means deleting the account. Authentik's client-credentials flow takes `client_id` plus that username and password, so the provider's own client secret never leaves the server.
 
-`requireApiClient(req, kind)` takes the *kind* of caller, and each kind names its own group: `apiClient` (the default) requires `AUTHENTIK_GROUP_API_CLIENTS`, `computerAgent` requires `AUTHENTIK_GROUP_COMPUTER_AGENTS`. One group would make every workstation token a credential on every machine-to-machine endpoint, and an agent token sits on a machine members can walk up to.
-
 `requireApiClient(req)` (`lib/api-client-auth.ts`) does `jwtVerify` + `createRemoteJWKSet` against `AUTHENTIK_ISSUER` (JWKS at `<issuer>/jwks/`, memoized per issuer), audience `AUTHENTIK_CLIENT_ID`, then requires the API-client group in the `groups` claim. It returns a `NextResponse` on failure like the session helpers do, and the caller identity (`sub`, `preferred_username`) otherwise.
 
 It lives **outside** `lib/session.ts` on purpose. Login and client-credentials tokens share an issuer and an audience, so a member's browser access token is a structurally valid bearer here — group membership is the only boundary. In the shared helpers it would become a valid credential on every route, admin ones included.
+
+## Workstation agents
+
+An agent signs in with a token of Backstage's own. A leader who adds a machine or reinstalls its agent gets an install code, which works once and for `INSTALL_CODE_VALID_MINUTES`. The installer exchanges it at `POST /api/computers/enroll` for a permanent token that nobody sees. Both are 256 random bits (`lib/computer-tokens.ts`). Backstage stores only their SHA-256 digests; the computer keeps its token encrypted, in a file only SYSTEM and administrators can read.
+
+Issuing a code leaves the current token working and replaces any earlier code. Redeeming it replaces the token, and deleting the machine revokes it. The token says which machine is calling and opens nothing but that machine's ping.
 
 ## CardDAV access
 

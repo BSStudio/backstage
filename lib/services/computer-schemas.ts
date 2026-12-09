@@ -1,11 +1,17 @@
 import { z } from "zod";
+import { COMPUTER_KINDS } from "@/types";
 
-// Any agent may create a row under this id, so a typo in one workstation's config would
-// otherwise leave a stray machine on the page forever.
+// Becomes a host name in the .rdp file.
 export const ComputerIdSchema = z
-  .string()
+  .string({ error: "Az azonosító megadása kötelező" })
   .trim()
-  .regex(/^[a-z0-9][a-z0-9-]{1,31}$/);
+  .toLowerCase()
+  .min(2, "Legalább 2 karakter")
+  .max(32, "Legfeljebb 32 karakter")
+  .regex(
+    /^[a-z0-9][a-z0-9-]*$/,
+    "Csak kisbetű, szám és kötőjel, kötőjellel nem kezdődhet",
+  );
 
 // Unknown keys are stripped, so a newer agent cannot quietly widen what the portal renders.
 export const ComputerMetadataSchema = z.object({
@@ -24,6 +30,25 @@ export const ComputerMetadataSchema = z.object({
 
 export const PingComputerSchema = z.object({
   metadata: ComputerMetadataSchema.default({}),
+});
+
+export const ComputerFormSchema = z.object({
+  name: z
+    .string({ error: "A név megadása kötelező" })
+    .trim()
+    .min(1, "A név megadása kötelező")
+    .max(40, "Legfeljebb 40 karakter"),
+  kind: z.enum(COMPUTER_KINDS, { error: "Válassz típust" }),
+});
+
+export const CreateComputerSchema = ComputerFormSchema.extend({
+  id: ComputerIdSchema,
+});
+
+export const UpdateComputerSchema = ComputerFormSchema.partial();
+
+export const RedeemInstallCodeSchema = z.object({
+  code: z.string().trim().min(1),
 });
 
 export type ComputerMetadata = z.infer<typeof ComputerMetadataSchema>;

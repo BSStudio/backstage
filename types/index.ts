@@ -1,5 +1,6 @@
 import type {
   AppLinkAccent,
+  ComputerKind,
   MembershipStatus,
 } from "@/app/generated/prisma/client";
 
@@ -34,6 +35,11 @@ export const APP_LINK_ACCENTS = [
   "VIOLET",
   "PINK",
 ] as const satisfies readonly AppLinkAccent[];
+
+export const COMPUTER_KINDS = [
+  "EDITING",
+  "OTHER",
+] as const satisfies readonly ComputerKind[];
 
 // The icons an app link may carry. A closed list rather than all of lucide: the picker has to
 // stay readable, and an icon name that no longer resolves would render nothing at all.

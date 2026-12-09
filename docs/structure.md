@@ -1,7 +1,7 @@
 # Repository structure
 
 - `app/(portal)/` — authenticated pages (members, apps, computers, admin, dashboard, and the email change confirmation)
-- `app/api/` — REST routes: `members/`, `members/[id]/{roles,avatar}`, `usernames/suggest`, `computers/[id]/ping`, `auth/[...all]`
+- `app/api/` — REST routes: `members/`, `members/[id]/{roles,avatar}`, `usernames/suggest`, `computers/{enroll,ping}`, `computers/[id]/rdp`, `auth/[...all]`
 - `app/avatars/[...path]/route.ts` — serves avatar bytes from whichever storage backend is active
 - `lib/services/` — business logic (`members.ts`, `sync-jobs.ts`, `usernames.ts`, `google-group.ts`, `audit.ts`, `app-links.ts`, `calendar.ts`, `computers.ts`, `website.ts`, `short-links.ts`, `data-review.ts`, `email-change.ts`). All real work happens here. `member-schemas.ts`, `google-group-schemas.ts`, `app-link-schemas.ts`, `computer-schemas.ts` and `short-link-schemas.ts` hold the Zod schemas, split out so client forms can import them; `pagination.ts` holds the page size and the skip/take arithmetic the paginated admin lists share
 - `lib/actions/` — Server Actions; thin wrappers around services. `result.ts` owns the `ActionResult` shape they all return, the two failure constants and `mapActionError`; `revalidate.ts` owns which pages a member mutation refreshes
@@ -18,7 +18,9 @@
 - `lib/api-response.ts` — `syncJson` / `syncJsonResource`, the answer every mutating route returns
 - `lib/toast.ts` — `toastSync`, the success-or-partial-failure toast every mutation raises
 - `lib/permissions.ts` — every role rule: `can*` predicates for the UI, `ensureCan*` guards that throw `ForbiddenError` for services
-- `lib/api-client-auth.ts` — bearer verification for machine-to-machine callers, one Authentik group per kind of caller
+- `lib/api-client-auth.ts` — verification of the Authentik tokens machine-to-machine callers send; `lib/bearer.ts` reads a bearer token off a request, for these and the workstation agents
+- `lib/computer-tokens.ts` — the install codes and tokens of the workstation agents, and their hash
+- `lib/agent-install.ts` — the command that installs the agent on a computer
 - `lib/carddav/` — the read-only CardDAV endpoint: `paths.ts` (URL shapes, recognised without loading the rest), `handler.ts` (method dispatch + Basic auth), `vcard.ts`, `xml.ts`. Served from `proxy.ts`, not `app/api/` — see [Architectural decisions](decisions.md)
 - `lib/rate-limit.ts` — in-memory fixed-window rate limiter. State is per process, so every limit it enforces is per replica; the single-replica deployment is what makes that correct
 - `lib/rdp.ts` — the `.rdp` file `/computers` hands out, and the three environment values that shape it. Separate from `lib/computers.ts` because client components import that one and would carry the environment read into the browser bundle
@@ -33,7 +35,7 @@
 - `components/dashboard/` — the widgets `/` composes, one file per source: `calendar.tsx` (`HeroEvent` + `UpcomingEvents`, two server components sharing one `cache()`d read), `profile-card.tsx` (which also exports the member read the page's greeting reuses), `quick-links.tsx`, `computers-card.tsx`, and `onboarding-card.tsx` (the Indulás checklist, gone once `onboardingSteps` in `lib/members.ts` has nothing left to ask for)
 - `components/ui/` — shadcn/ui primitives
 - `scripts/` — dev tooling run with `tsx`: `dev-setup.ts`, `seed-dev.ts` (+ `seed-data.ts` roster, `dev-user.ts` identity prompt, `dev-groups.ts` Authentik group UUIDs), `reset-db.ts`, `authentik-contract.ts` + its `authentik-contract.json` snapshot, `email-preview.tsx` (every variant of every letter, rendered into one gallery), and the three credential probes, `google-group-probe.ts`, `google-calendar-probe.ts` and `active-directory-probe.ts`, which read the configured group, calendar and members OU through the real clients. Everything here runs on a developer's own machine against their `.env`, and nothing here is shipped
-- `workstation-agent/` — the studio workstation agent: `backstage-agent.ps1` (the ping loop), `install-agent.ps1` (the scheduled task, the ACL and the DPAPI-encrypted credential), `bootstrap.ps1` (the one-liner that fetches the other two at the latest release tag), and their own `README.md`. Top level rather than under `scripts/` because it is not tooling for this repository: it is Windows PowerShell fetched over HTTP onto machines that never clone this, and its paths are part of a published install URL
+- `workstation-agent/` — the studio workstation agent: `backstage-agent.ps1` (the ping loop), `install-agent.ps1` (the scheduled task, the ACL and the DPAPI-encrypted credential), `bootstrap.ps1` (fetches the other two at the version the install command names), and their own `README.md`. Top level rather than under `scripts/` because it is not tooling for this repository: it is Windows PowerShell fetched over HTTP onto machines that never clone this, and its paths are part of a published install URL
 - `short-link-worker/` — the Cloudflare Worker that serves the short links, plus its `wrangler.jsonc` and its own `README.md`. Top level for the same reason as the agent above: it is deployed elsewhere, by Cloudflare rather than by this repository's CI. Plain `.js` deliberately — `tsconfig.json` includes `**/*.ts` repo-wide, so a TypeScript worker here would be typechecked under Next's `lib` and module resolution and a nested `tsconfig.json` would not displace that
 - `tests/` — mirrors the source layout; `setup.ts` spins Testcontainers Postgres
 - `proxy.ts` — route protection (Next.js 16 convention), and the CardDAV endpoint, which cannot live in a route handler

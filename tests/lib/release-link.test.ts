@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { releaseLink } from "@/lib/release-link";
+import { releaseLink, releaseRef } from "@/lib/release-link";
 
 describe("releaseLink", () => {
   it("links a tag build to its release", () => {
@@ -21,5 +21,15 @@ describe("releaseLink", () => {
       label: "dev",
       url: "https://github.com/BSStudio/backstage",
     });
+  });
+});
+
+describe("releaseRef", () => {
+  it.each([
+    ["a tag build", "1.4.0", "v1.4.0"],
+    ["any other image", "0.0.0+abc1234", "abc1234"],
+    ["a local build", "dev", "main"],
+  ])("names what %s was built from", (_label, version, ref) => {
+    expect(releaseRef(version)).toBe(ref);
   });
 });

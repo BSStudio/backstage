@@ -15,7 +15,7 @@ beforeEach(async () => {
   await getTestPrisma().computer.create({
     data: {
       id: "nle4",
-      agentSub: "agent-nle4-sub",
+      name: "NLE4",
       lastSeenAt: new Date(),
       metadata: {},
     },
@@ -91,7 +91,7 @@ describe("GET /api/computers/[id]/rdp", () => {
     );
   });
 
-  it("returns 404 for a machine that has never pinged", async () => {
+  it("returns 404 for an unknown machine", async () => {
     mockSession({ authentikUsername: "jkovacs" });
 
     const { GET } = await importRoute();

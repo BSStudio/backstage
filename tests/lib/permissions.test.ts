@@ -3,11 +3,13 @@ import { ForbiddenError } from "@/lib/errors";
 import {
   type Actor,
   canAdminister,
+  canManageComputers,
   canManageMembers,
   canManageShortLinks,
   canModifyMember,
   canViewAdminArea,
   ensureCanAdminister,
+  ensureCanManageComputers,
   ensureCanManageMembers,
   ensureCanManageShortLinks,
   ensureCanModifyMember,
@@ -72,6 +74,18 @@ describe("canManageShortLinks", () => {
   });
 });
 
+describe("canManageComputers", () => {
+  it("allows admins and leaders", () => {
+    expect(canManageComputers("ADMIN")).toBe(true);
+    expect(canManageComputers("LEADER")).toBe(true);
+  });
+
+  it("denies members and unauthenticated visitors", () => {
+    expect(canManageComputers("MEMBER")).toBe(false);
+    expect(canManageComputers(undefined)).toBe(false);
+  });
+});
+
 describe("canModifyMember", () => {
   it("allows a member to modify their own record", () => {
     expect(canModifyMember(MEMBER, MEMBER.id)).toBe(true);
@@ -116,6 +130,17 @@ describe("ensureCanManageShortLinks", () => {
 
   it("throws for members", () => {
     expect(() => ensureCanManageShortLinks(MEMBER)).toThrow(ForbiddenError);
+  });
+});
+
+describe("ensureCanManageComputers", () => {
+  it("passes for leaders and admins", () => {
+    expect(() => ensureCanManageComputers(LEADER)).not.toThrow();
+    expect(() => ensureCanManageComputers(ADMIN)).not.toThrow();
+  });
+
+  it("throws for members", () => {
+    expect(() => ensureCanManageComputers(MEMBER)).toThrow(ForbiddenError);
   });
 });
 

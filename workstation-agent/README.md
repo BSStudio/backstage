@@ -1,49 +1,27 @@
 # Workstation agent
 
-A heartbeat for one editing station. It pings `POST /api/computers/<id>/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk and who is using it, at the machine or over RDP.
+A heartbeat for one studio computer. It pings `POST /api/computers/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk and, on an editing station, who is using it, at the machine or over RDP.
 
 Windows PowerShell 5.1, which every Windows box already has. Nothing to install but the scripts here.
 
-## Authentik, once per workstation
-
-One service account per machine, so a stolen credential is scoped to that machine.
-
-1. **Directory → Users → Create service account**, e.g. `nle4-agent`. Keep the generated app password — it is shown once, and it is the whole credential.
-2. Add the account to the group named by `AUTHENTIK_GROUP_COMPUTER_AGENTS`.
-3. Nothing else. The agent authenticates against the same provider Backstage logs in through, so there is no second application, provider or redirect URI.
-
 ## Install
 
-From an **elevated** PowerShell on the workstation:
+1. On `/computers`, a leader adds the computer with **Számítógép hozzáadása**, or picks **Telepítőparancs** in the menu of one that is already there.
+2. Paste the command into an **elevated** Windows PowerShell on that computer. It works once and for an hour.
 
-```powershell
-irm https://raw.githubusercontent.com/BSStudio/backstage/main/workstation-agent/bootstrap.ps1 | iex
-```
+The command downloads the scripts at the version Backstage runs and exchanges its code for the computer's own token. The first ping arrives within a minute.
 
-It installs the latest release, then asks for the Backstage URL, the Authentik issuer and client id, the service account and its app password, and the computer id — which defaults to the machine's own name lowercased (`NLE4` → `nle4`).
+Reinstalling works the same way. The agent already there keeps running until the code is exchanged, so an expired command breaks nothing. A command that fails after that has used up its code: get a new one.
 
-To pass answers instead of being asked, the pipe has to become a script block:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/BSStudio/backstage/main/workstation-agent/bootstrap.ps1))) `
-  -BaseUrl https://backstage.bsstudio.hu `
-  -Issuer https://login.bsstudio.hu/application/o/backstage/ `
-  -ClientId <client id> -Username nle4-agent
-```
-
-`-Ref` installs a specific tag or branch, for testing an unreleased version.
-
-The machine appears on `/computers` within a minute of the first ping. Nothing has to be created in the portal first — the first ping is what registers it.
+To test a branch, replace the version in the command, both in the URL and after `-Ref`.
 
 ## What the installer sets up
 
-Everything lands in `C:\ProgramData\BSS\backstage-agent\`, readable only by SYSTEM and Administrators. Revoke a machine by deleting its service account in Authentik.
+Everything lands in `C:\Program Files\BSS\backstage-agent\`, readable only by SYSTEM and Administrators.
 
 It runs as SYSTEM under a scheduled task named `BSS Backstage Agent`, so it starts before anyone logs on, survives logoff, and a standard user cannot stop it. It restarts itself on a crash, and a trigger every five minutes picks it back up if it is killed outright.
 
 The version installed is reported with every ping, so an out-of-date workstation is visible from the portal.
-
-One workstation cannot impersonate another: the first service account to ping a given id owns it, and a different account pinging the same id is refused. Re-pairing means deleting the machine from `/computers` first.
 
 ## Check on it
 
@@ -58,12 +36,9 @@ A healthy agent logs once at startup and stays quiet. A failing one logs the fir
 
 | Symptom | Cause |
 | --- | --- |
-| `403` | The service account is not in `AUTHENTIK_GROUP_COMPUTER_AGENTS`, or the provider does not issue a `groups` claim — check the scope mappings on the Backstage provider |
-| `403` after a working install | Another service account already claimed this computer id |
-| `401` | Wrong `clientId`, wrong issuer, or the app password was rotated |
-| `400` | The computer id is not 2–32 lowercase letters, digits or hyphens |
-| Discovery 404s | A double slash in the issuer — the agent trims a trailing one, so check the value itself |
-| Nothing in the event log | The installer did not finish; the event source is registered by it |
+| The installer says the command has expired or was already used | Get a new one from `/computers` |
+| `401` in the event log | The computer was deleted from `/computers`, or a newer install command of it was run on another machine |
+| Nothing in the event log | The installer did not finish |
 
 ## Uninstall
 
@@ -71,4 +46,15 @@ A healthy agent logs once at startup and stays quiet. A failing one logs the fir
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/BSStudio/backstage/main/workstation-agent/bootstrap.ps1))) -Uninstall
 ```
 
-Kills the running agent — unregistering the task alone leaves it looping with its id and its token in memory — then removes the task, the folder and the event source. Delete the service account in Authentik to revoke the credential, and delete the machine from `/computers` — otherwise it sits there offline forever.
+Kills the running agent — unregistering the task alone leaves it looping with its token in memory — then removes the task, the folder and the event source. Delete the computer from `/computers` too: that revokes its token, and otherwise it sits there offline forever.
+
+## Remove an agent older than v1.5.0
+
+Older agents were installed into `C:\ProgramData\BSS\backstage-agent\`. Nothing deletes that folder automatically: any user can create one there, and could trick an administrator's delete into removing other files. So do this only on a computer that had an older agent.
+
+1. [Install](#install) the new agent, or [uninstall](#uninstall) if the computer no longer needs one. Either way the old agent stops.
+2. Delete its folder from an **elevated** Windows PowerShell:
+
+   ```powershell
+   Remove-Item 'C:\ProgramData\BSS\backstage-agent' -Recurse -Force
+   ```

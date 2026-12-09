@@ -1,5 +1,6 @@
 import type {
   AppLinkAccent,
+  ComputerKind,
   MembershipStatus,
 } from "../app/generated/prisma/client";
 import type { ComputerMetadata } from "../lib/services/computer-schemas";
@@ -549,18 +550,23 @@ export const SEED_APP_LINKS: SeedAppLink[] = [
 
 export interface SeedComputer {
   id: string;
-  minutesAgo: number;
+  name: string;
+  kind: ComputerKind;
+  /** Null for a machine that has never pinged. */
+  minutesAgo: number | null;
   metadata: ComputerMetadata;
 }
 
-// The four edit stations, between them covering every state a card renders: in use, signed
-// in but locked (which the portal reads as free), online but reporting no occupancy at all,
-// and offline.
+// Four edit stations, between them covering every state a card renders: in use, signed in
+// but locked (which the portal reads as free), online but reporting no occupancy at all, and
+// offline. Then two computers that are not edit stations, one still waiting for its agent.
 export const SEED_COMPUTERS: SeedComputer[] = [
   // No occupancy fields at all: what an agent sends when its session lookup failed. The card
   // has to stay neutral here rather than call the machine free.
   {
     id: "nle3",
+    name: "NLE3",
+    kind: "EDITING",
     minutesAgo: 0,
     metadata: {
       os: "Microsoft Windows 11 Pro",
@@ -572,6 +578,8 @@ export const SEED_COMPUTERS: SeedComputer[] = [
   },
   {
     id: "nle4",
+    name: "NLE4",
+    kind: "EDITING",
     minutesAgo: 0,
     metadata: {
       os: "Microsoft Windows 11 Pro",
@@ -585,6 +593,8 @@ export const SEED_COMPUTERS: SeedComputer[] = [
   },
   {
     id: "nle6",
+    name: "NLE6",
+    kind: "EDITING",
     minutesAgo: 1,
     metadata: {
       os: "Microsoft Windows 11 Pro",
@@ -599,12 +609,34 @@ export const SEED_COMPUTERS: SeedComputer[] = [
   // Offline, and left on an older agent so the version the card reports differs from the rest.
   {
     id: "nle7",
+    name: "NLE7",
+    kind: "EDITING",
     minutesAgo: 240,
     metadata: {
       os: "Microsoft Windows 11 Pro",
       loggedInUser: null,
       agentVersion: "v1.1.0",
     },
+  },
+  {
+    id: "ingest",
+    name: "Ingest",
+    kind: "OTHER",
+    minutesAgo: 0,
+    metadata: {
+      os: "Microsoft Windows 11 Pro",
+      cpuPercent: 11,
+      memoryPercent: 38,
+      diskPercent: 72,
+      agentVersion: "v1.1.1",
+    },
+  },
+  {
+    id: "hangos-pc",
+    name: "Hangos PC",
+    kind: "OTHER",
+    minutesAgo: null,
+    metadata: {},
   },
 ];
 
