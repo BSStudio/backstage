@@ -1,8 +1,13 @@
+import path from "node:path";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
+  },
+  server: {
+    // Absolute, so it skips this checkout's worktrees but not a checkout that is itself one.
+    watch: { ignored: [path.join(import.meta.dirname, ".claude/worktrees")] },
   },
   test: {
     environment: "node",
