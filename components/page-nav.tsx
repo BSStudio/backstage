@@ -1,3 +1,4 @@
+import { LinkPendingSwap } from "@/components/link-pending";
 import {
   Pagination,
   PaginationContent,
@@ -65,7 +66,7 @@ export function PageNav({
                 prefetch={false}
                 isActive={p === page}
               >
-                {p}
+                <LinkPendingSwap>{p}</LinkPendingSwap>
               </PaginationLink>
             </PaginationItem>
           ),

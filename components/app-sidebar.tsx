@@ -17,6 +17,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { LinkPendingSpinner, LinkPendingSwap } from "@/components/link-pending";
 import {
   Sidebar,
   SidebarContent,
@@ -141,7 +142,9 @@ function NavSection({
                   className="data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary/90 data-[active=true]:hover:text-primary-foreground"
                 >
                   <Link href={item.url}>
-                    <Icon className="size-4" />
+                    <LinkPendingSwap>
+                      <Icon className="size-4" />
+                    </LinkPendingSwap>
                     <span>{item.title}</span>
                   </Link>
                 </SidebarMenuButton>
@@ -165,7 +168,13 @@ function NavSection({
                               <ExternalLink className="size-3 opacity-60" />
                             </a>
                           ) : (
-                            <Link href={child.url}>{child.title}</Link>
+                            <Link href={child.url}>
+                              <span className="truncate">{child.title}</span>
+                              {/* Not a direct svg child: the sub-button recolours those */}
+                              <span className="ml-auto flex">
+                                <LinkPendingSpinner />
+                              </span>
+                            </Link>
                           )}
                         </SidebarMenuSubButton>
                       </SidebarMenuSubItem>
