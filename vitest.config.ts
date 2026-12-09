@@ -1,14 +1,21 @@
-import { defineConfig } from "vitest/config";
+import path from "node:path";
+import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
+  },
+  server: {
+    // Absolute, so it skips this checkout's worktrees but not a checkout that is itself one.
+    watch: { ignored: [path.join(import.meta.dirname, ".claude/worktrees")] },
   },
   test: {
     environment: "node",
     testTimeout: 30_000,
     hookTimeout: 60_000,
     setupFiles: ["./tests/setup.ts"],
+    // A run covers this checkout only; worktrees under .claude/worktrees/ are checkouts of their own.
+    exclude: [...configDefaults.exclude, ".claude/worktrees/**"],
     reporters: [
       "default",
       // Has no env guard of its own: it would emit ::error commands locally too.
