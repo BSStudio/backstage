@@ -156,6 +156,14 @@ describe("tracesSampler", () => {
     );
   });
 
+  it.each([
+    ["middleware GET", "/api/health"],
+    ["middleware POST", "/api/computers/ping"],
+    ["GET", "/api/health?probe=1"],
+  ])("never traces the %s span of %s", (name, target) => {
+    expect(tracesSampler(context(name, { "http.target": target }))).toBe(0);
+  });
+
   it("samples everything else at 0.5, deferring to an incoming decision", () => {
     const members = context("GET /members");
 

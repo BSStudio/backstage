@@ -43,6 +43,13 @@ describe("redactString", () => {
     expect(redactString("2025/2026/1")).toBe("2025/2026/1");
     expect(redactString("synced at 12:30:05")).toBe("synced at 12:30:05");
   });
+
+  it.each(["backstage@1.4.0", "backstage@0.0.0+c6c3632", "backstage@dev"])(
+    "keeps the release %s",
+    (release) => {
+      expect(redactString(release)).toBe(release);
+    },
+  );
 });
 
 describe("scrubLog", () => {

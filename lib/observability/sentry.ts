@@ -29,7 +29,12 @@ export function tracesSampler({
   attributes,
   inheritOrSampleWith,
 }: SamplingContext): number {
-  const path = String(attributes?.["url.path"] ?? name.replace(/^[A-Z]+ /, ""));
+  // Next's own request spans carry the path, query included, in `http.target`.
+  const target =
+    attributes?.["url.path"] ??
+    attributes?.["http.target"] ??
+    name.replace(/^[A-Z]+ /, "");
+  const path = String(target).split("?")[0];
   if (UNTRACED_PATHS.some((pattern) => pattern.test(path))) return 0;
   return inheritOrSampleWith(TRACES_SAMPLE_RATE);
 }
