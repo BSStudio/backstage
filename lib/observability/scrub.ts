@@ -15,7 +15,8 @@ type StreamedSpan = Parameters<
 
 export const REDACTED = "[redacted]";
 
-const EMAIL_PATTERN = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+/** The last part starts with a letter, so releases like app@1.2.3 survive. */
+const EMAIL_PATTERN = /[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z][\w-]+/g;
 
 /** International (`+36…`, `0036…`) and Hungarian trunk (`06…`) numbers. */
 const PHONE_PATTERN =
