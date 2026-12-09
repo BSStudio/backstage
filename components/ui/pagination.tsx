@@ -1,8 +1,8 @@
 // LOCAL MODIFICATIONS — do not blindly overwrite via `shadcn add`.
 // PaginationLink renders `next/link` instead of a plain `<a>`, so paging the
 // audit log stays a client-side navigation. Props are typed off `Link`
-// accordingly. Previous/Next wrap their chevron in `LinkPendingSwap`, which
-// needs that `Link` around it. Re-apply on update.
+// accordingly. Previous/Next wrap their chevron in `LinkPendingSwap`, so it
+// turns into a spinner while the page loads. Re-apply on update.
 
 import {
   ChevronLeftIcon,

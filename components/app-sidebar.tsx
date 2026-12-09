@@ -170,7 +170,10 @@ function NavSection({
                           ) : (
                             <Link href={child.url}>
                               <span className="truncate">{child.title}</span>
-                              <LinkPendingSpinner className="ml-auto" />
+                              {/* Not a direct svg child: the sub-button recolours those */}
+                              <span className="ml-auto flex">
+                                <LinkPendingSpinner />
+                              </span>
                             </Link>
                           )}
                         </SidebarMenuSubButton>

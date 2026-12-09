@@ -12,8 +12,8 @@ export function LinkPendingSpinner({ className }: { className?: string }) {
     <Loader2
       aria-hidden
       className={cn(
-        "size-4 animate-spin transition-opacity",
-        pending ? "opacity-100 delay-100" : "opacity-0 duration-0",
+        "size-4 transition-opacity",
+        pending ? "animate-spin opacity-100 delay-100" : "opacity-0 duration-0",
         className,
       )}
     />

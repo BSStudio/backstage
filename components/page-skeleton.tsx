@@ -11,9 +11,6 @@ import {
 export function PageSkeleton({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
-      <span className="sr-only" role="status">
-        Betöltés…
-      </span>
       {children}
     </div>
   );

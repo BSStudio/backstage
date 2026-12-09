@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { Fragment } from "react";
 import { useBreadcrumbOverrides } from "@/components/breadcrumb-context";
 import {
@@ -16,7 +16,10 @@ import { NAV_LABELS } from "@/lib/nav-labels";
 export function PortalBreadcrumbs() {
   const pathname = usePathname();
   const overrides = useBreadcrumbOverrides();
+  const params = useParams();
   const segments = pathname.split("/").filter(Boolean);
+  // A dynamic segment's name comes from its page's BreadcrumbOverride, after the skeleton.
+  const dynamicValues = new Set(Object.values(params).flat());
 
   // Don't show breadcrumbs on the dashboard
   if (segments.length === 0) return null;
@@ -29,7 +32,7 @@ export function PortalBreadcrumbs() {
     const label =
       overrides[segment] ??
       (NAV_LABELS as Record<string, string>)[segment] ??
-      segment;
+      (dynamicValues.has(segment) ? "…" : segment);
     crumbs.push({ label, href });
   }
 
