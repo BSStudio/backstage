@@ -66,7 +66,7 @@ describe("createComputer", () => {
 
     const issued = await createComputer(
       prisma,
-      { id: " ingest ", name: " Ingest ", kind: "OTHER" },
+      { id: " INGEST ", name: " Ingest ", kind: "OTHER" },
       LEADER,
     );
 
@@ -127,9 +127,10 @@ describe("createComputer", () => {
   });
 
   it.each([
-    ["an uppercase id", { id: "NLE4" }],
+    ["an id with an accent", { id: "vágó4" }],
     ["an id with a slash", { id: "nle/4" }],
     ["a single-character id", { id: "n" }],
+    ["an id longer than 32 characters", { id: "n".repeat(33) }],
     ["an id with a leading hyphen", { id: "-nle4" }],
     ["no id", { id: undefined }],
     ["a blank name", { name: " " }],

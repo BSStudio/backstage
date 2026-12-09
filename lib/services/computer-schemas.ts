@@ -5,9 +5,12 @@ import { COMPUTER_KINDS } from "@/types";
 export const ComputerIdSchema = z
   .string({ error: "Az azonosító megadása kötelező" })
   .trim()
+  .toLowerCase()
+  .min(2, "Legalább 2 karakter")
+  .max(32, "Legfeljebb 32 karakter")
   .regex(
-    /^[a-z0-9][a-z0-9-]{1,31}$/,
-    "2–32 karakter: kisbetű, szám és kötőjel, az első nem lehet kötőjel",
+    /^[a-z0-9][a-z0-9-]*$/,
+    "Csak kisbetű, szám és kötőjel, kötőjellel nem kezdődhet",
   );
 
 // Unknown keys are stripped, so a newer agent cannot quietly widen what the portal renders.

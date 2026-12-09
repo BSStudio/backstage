@@ -1,6 +1,12 @@
 "use client";
 
-import { EllipsisVertical, Pencil, Trash2 } from "lucide-react";
+import {
+  EllipsisVertical,
+  Loader2,
+  Pencil,
+  Terminal,
+  Trash2,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -27,20 +33,53 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { deleteComputerAction } from "@/lib/actions/computers";
+import {
+  deleteComputerAction,
+  issueInstallCodeAction,
+  updateComputerAction,
+} from "@/lib/actions/computers";
+import type { AgentInstall } from "@/lib/agent-install";
 import type { ComputerView } from "@/lib/services/computers";
-import { ComputerForm } from "./computer-form";
+import { ComputerForm, type ComputerFormValues } from "./computer-form";
+import { InstallCommand } from "./install-command";
 
 export function ComputerMenu({ computer }: { computer: ComputerView }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [install, setInstall] = useState<AgentInstall | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [isPending, startTransition] = useTransition();
+  const [isIssuing, startIssuing] = useTransition();
+  const [isDeleting, startDeleting] = useTransition();
 
   const { id, name } = computer;
 
+  async function update(values: ComputerFormValues) {
+    const result = await updateComputerAction(id, {
+      name: values.name,
+      kind: values.kind,
+    });
+    if (!result.success) {
+      toast.error(result.error);
+      return;
+    }
+    toast.success(`${result.data.name} módosítva`);
+    setEditing(false);
+    router.refresh();
+  }
+
+  function issueInstallCode() {
+    startIssuing(async () => {
+      const result = await issueInstallCodeAction(id);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      setInstall(result.data);
+    });
+  }
+
   function confirmDelete() {
-    startTransition(async () => {
+    startDeleting(async () => {
       const result = await deleteComputerAction(id);
       setDeleting(false);
       if (!result.success) {
@@ -60,14 +99,23 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
             variant="ghost"
             size="icon"
             aria-label={`${name} – további műveletek`}
+            disabled={isIssuing}
           >
-            <EllipsisVertical className="size-4" />
+            {isIssuing ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <EllipsisVertical className="size-4" />
+            )}
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem onClick={() => setEditing(true)}>
             <Pencil />
             Szerkesztés
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={issueInstallCode}>
+            <Terminal />
+            Telepítőparancs
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
@@ -84,13 +132,18 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
           <DialogHeader>
             <DialogTitle>{name} szerkesztése</DialogTitle>
           </DialogHeader>
-          <ComputerForm
-            computer={computer}
-            onDone={() => {
-              setEditing(false);
-              router.refresh();
-            }}
-          />
+          <ComputerForm computer={computer} onSubmit={update} />
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={install !== null}
+        onOpenChange={(open) => {
+          if (!open) setInstall(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-xl">
+          {install && <InstallCommand {...install} />}
         </DialogContent>
       </Dialog>
 
@@ -105,15 +158,15 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Mégse</AlertDialogCancel>
+            <AlertDialogCancel disabled={isDeleting}>Mégse</AlertDialogCancel>
             <AlertDialogAction
-              disabled={isPending}
+              disabled={isDeleting}
               onClick={(event) => {
                 event.preventDefault();
                 confirmDelete();
               }}
             >
-              {isPending ? "Törlés…" : "Törlés"}
+              {isDeleting ? "Törlés…" : "Törlés"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

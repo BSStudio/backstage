@@ -4,8 +4,17 @@ import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
-export function CopyField({ label, value }: { label: string; value: string }) {
+export function CopyField({
+  label,
+  value,
+  multiline = false,
+}: {
+  label: string;
+  value: string;
+  multiline?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -28,8 +37,13 @@ export function CopyField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="flex min-w-0 items-center gap-2">
-        <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1.5 font-mono text-sm">
+      <div className="flex min-w-0 items-start gap-2">
+        <code
+          className={cn(
+            "min-w-0 flex-1 rounded bg-muted px-2 py-1.5 font-mono text-sm",
+            multiline ? "wrap-anywhere" : "truncate",
+          )}
+        >
           {value}
         </code>
         <Button type="button" variant="outline" size="icon" onClick={copy}>

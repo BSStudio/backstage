@@ -1,10 +1,9 @@
 "use client";
 
-import { toast } from "sonner";
+import type { z } from "zod";
 import { useAppForm } from "@/components/form";
-import { updateComputerAction } from "@/lib/actions/computers";
 import { COMPUTER_KIND_LABELS } from "@/lib/computers";
-import { ComputerFormSchema } from "@/lib/services/computer-schemas";
+import { CreateComputerSchema } from "@/lib/services/computer-schemas";
 import type { ComputerView } from "@/lib/services/computers";
 import { COMPUTER_KINDS } from "@/types";
 
@@ -13,25 +12,25 @@ const KIND_OPTIONS = COMPUTER_KINDS.map((kind) => ({
   label: COMPUTER_KIND_LABELS[kind],
 }));
 
+export type ComputerFormValues = z.input<typeof CreateComputerSchema>;
+
 export function ComputerForm({
   computer,
-  onDone,
+  onSubmit,
 }: {
-  computer: ComputerView;
-  onDone: () => void;
+  computer?: ComputerView;
+  onSubmit: (values: ComputerFormValues) => Promise<void>;
 }) {
+  const defaultValues: ComputerFormValues = {
+    id: computer?.id ?? "",
+    name: computer?.name ?? "",
+    kind: computer?.kind ?? "EDITING",
+  };
+
   const form = useAppForm({
-    defaultValues: { name: computer.name, kind: computer.kind },
-    validators: { onChange: ComputerFormSchema },
-    onSubmit: async ({ value }) => {
-      const result = await updateComputerAction(computer.id, value);
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(`${result.data.name} módosítva`);
-      onDone();
-    },
+    defaultValues,
+    validators: { onChange: CreateComputerSchema },
+    onSubmit: ({ value }) => onSubmit(value),
   });
 
   return (
@@ -46,6 +45,19 @@ export function ComputerForm({
         {(field) => <field.TextField label="Név" required />}
       </form.AppField>
 
+      {!computer && (
+        <form.AppField name="id">
+          {(field) => (
+            <field.TextField
+              label="Azonosító"
+              placeholder="nle4"
+              hint="Vágógépnél ez az RDP-cím eleje. Később nem módosítható."
+              required
+            />
+          )}
+        </form.AppField>
+      )}
+
       <form.AppField name="kind">
         {(field) => (
           <field.SelectField
@@ -57,7 +69,9 @@ export function ComputerForm({
       </form.AppField>
 
       <form.AppForm>
-        <form.SubmitButton requireChanges>Mentés</form.SubmitButton>
+        <form.SubmitButton requireChanges={Boolean(computer)}>
+          {computer ? "Mentés" : "Hozzáadás"}
+        </form.SubmitButton>
       </form.AppForm>
     </form>
   );

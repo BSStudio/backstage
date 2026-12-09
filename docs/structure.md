@@ -20,6 +20,7 @@
 - `lib/permissions.ts` — every role rule: `can*` predicates for the UI, `ensureCan*` guards that throw `ForbiddenError` for services
 - `lib/api-client-auth.ts` — verification of the Authentik tokens machine-to-machine callers send; `lib/bearer.ts` reads a bearer token off a request, for these and the workstation agents
 - `lib/computer-tokens.ts` — the install codes and tokens of the workstation agents, and their hash
+- `lib/agent-install.ts` — the command that installs the agent on a computer
 - `lib/carddav/` — the read-only CardDAV endpoint: `paths.ts` (URL shapes, recognised without loading the rest), `handler.ts` (method dispatch + Basic auth), `vcard.ts`, `xml.ts`. Served from `proxy.ts`, not `app/api/` — see [Architectural decisions](decisions.md)
 - `lib/rate-limit.ts` — in-memory fixed-window rate limiter. State is per process, so every limit it enforces is per replica; the single-replica deployment is what makes that correct
 - `lib/rdp.ts` — the `.rdp` file `/computers` hands out, and the three environment values that shape it. Separate from `lib/computers.ts` because client components import that one and would carry the environment read into the browser bundle

@@ -8,6 +8,7 @@ import prisma from "@/lib/prisma";
 import { isRdpConfigured } from "@/lib/rdp";
 import { listComputers } from "@/lib/services/computers";
 import { pageActor } from "@/lib/session";
+import { AddComputerButton } from "./add-computer-button";
 import { ComputerMenu } from "./computer-menu";
 import { RdpDownloadButton } from "./rdp-download-button";
 
@@ -32,11 +33,15 @@ export default async function ComputersPage() {
     <div className="flex flex-col gap-6">
       <AutoRefresh intervalMs={COMPUTER_REFRESH_MS} />
 
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Számítógépek</h1>
-        <p className="text-muted-foreground">
-          A stúdió számítógépeinek állapota, ahogy a rajtuk futó agent jelenti.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Számítógépek</h1>
+          <p className="text-muted-foreground">
+            A stúdió számítógépeinek állapota, ahogy a rajtuk futó agent
+            jelenti.
+          </p>
+        </div>
+        {canManage && <AddComputerButton />}
       </div>
 
       {computers.length === 0 ? (
