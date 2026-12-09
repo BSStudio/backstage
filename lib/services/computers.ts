@@ -266,8 +266,7 @@ export async function updateComputer(
     const updated = await tx.computer.update({
       where: { id },
       data: {
-        name,
-        kind,
+        ...parsed.data,
         ...(diff.kind?.new === "OTHER" && {
           metadata: withoutOccupancy(readMetadata(computer)),
         }),

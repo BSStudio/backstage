@@ -93,14 +93,15 @@ describe("createComputer", () => {
 
     await createComputer(prisma, INPUT, LEADER);
 
-    expect(await prisma.auditLog.findMany()).toMatchObject([
+    const entries = await prisma.auditLog.findMany();
+    expect(entries).toMatchObject([
       {
         actorId: LEADER.id,
         targetLabel: "NLE4",
         action: "COMPUTER_CREATED",
-        diff: { created: INPUT },
       },
     ]);
+    expect(entries[0].diff).toEqual({ created: INPUT });
   });
 
   it("refuses an id that is taken", async () => {
