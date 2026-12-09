@@ -1,7 +1,8 @@
 // LOCAL MODIFICATIONS — do not blindly overwrite via `shadcn add`.
 // PaginationLink renders `next/link` instead of a plain `<a>`, so paging the
 // audit log stays a client-side navigation. Props are typed off `Link`
-// accordingly. Re-apply on update.
+// accordingly. Previous/Next wrap their chevron in `LinkPendingSwap`, which
+// needs that `Link` around it. Re-apply on update.
 
 import {
   ChevronLeftIcon,
@@ -10,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+import { LinkPendingSwap } from "@/components/link-pending";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +84,9 @@ function PaginationPrevious({
       className={cn("pl-1.5!", className)}
       {...props}
     >
-      <ChevronLeftIcon data-icon="inline-start" />
+      <LinkPendingSwap>
+        <ChevronLeftIcon data-icon="inline-start" />
+      </LinkPendingSwap>
       <span className="hidden sm:block">{text}</span>
     </PaginationLink>
   );
@@ -101,7 +105,9 @@ function PaginationNext({
       {...props}
     >
       <span className="hidden sm:block">{text}</span>
-      <ChevronRightIcon data-icon="inline-end" />
+      <LinkPendingSwap>
+        <ChevronRightIcon data-icon="inline-end" />
+      </LinkPendingSwap>
     </PaginationLink>
   );
 }
