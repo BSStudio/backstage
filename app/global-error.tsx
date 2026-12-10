@@ -1,6 +1,7 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
+import type { ErrorInfo } from "next/error";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import "./globals.css";
@@ -9,11 +10,8 @@ import "./globals.css";
 // error in the browser.
 export default function GlobalError({
   error,
-  unstable_retry,
-}: {
-  error: Error & { digest?: string };
-  unstable_retry: () => void;
-}) {
+  retry,
+}: Pick<ErrorInfo, "retry"> & { error: Error & { digest?: string } }) {
   const [theme, setTheme] = useState("");
 
   useEffect(() => {
@@ -54,7 +52,7 @@ export default function GlobalError({
             )}
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => unstable_retry()}>Újrapróbálkozás</Button>
+            <Button onClick={() => retry()}>Újrapróbálkozás</Button>
             <Button variant="outline" asChild>
               <a href="/">Vissza a főoldalra</a>
             </Button>
