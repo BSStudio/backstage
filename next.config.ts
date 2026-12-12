@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    // Renovate owns upgrades; otherwise `next dev` writes upgrade reminders into AGENTS.md.
+    // Renovate opens the upgrade PRs, security ones included.
     agentUpgrade: false,
   },
 };
@@ -51,6 +51,7 @@ export default withSentryConfig(nextConfig, {
   // Proxy events through our own origin so ad blockers cannot drop them by hostname.
   tunnelRoute: "/monitoring",
   sourcemaps: {
+    upload,
     injectDebugIds: upload,
     delete: true,
   },
