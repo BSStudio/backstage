@@ -30,6 +30,10 @@ const nextConfig: NextConfig = {
       "node_modules/@swc/helpers/esm/**/*",
     ],
   },
+  experimental: {
+    // Renovate owns upgrades; otherwise `next dev` writes upgrade reminders into AGENTS.md.
+    agentUpgrade: false,
+  },
 };
 
 // Upload is off without the build secret, so a local `pnpm build` still succeeds, and for
@@ -47,8 +51,8 @@ export default withSentryConfig(nextConfig, {
   // Proxy events through our own origin so ad blockers cannot drop them by hostname.
   tunnelRoute: "/monitoring",
   sourcemaps: {
-    disable: !upload,
-    deleteSourcemapsAfterUpload: true,
+    injectDebugIds: upload,
+    delete: true,
   },
   release: {
     name: sentryRelease,
