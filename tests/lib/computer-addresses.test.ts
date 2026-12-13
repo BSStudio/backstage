@@ -31,10 +31,16 @@ describe("displayedAddresses", () => {
     ],
     ["shows all without subnets", "", [OTHER, LAN], [OTHER, LAN]],
     [
-      "tolerates spaces and skips what is not a subnet",
-      " 192.168.6.0/24 , 203.0.113.0, nope/99",
+      "tolerates spaces around the entries",
+      " 192.168.6.0/24 , 172.16.0.0/12 ",
       [PUBLIC, LAN],
       [LAN],
+    ],
+    [
+      "shows all when an entry is malformed, even if another matches",
+      "192.168.6.0,203.0.113.0/24",
+      [PUBLIC, LAN],
+      [PUBLIC, LAN],
     ],
     [
       "names an address in two overlapping subnets once",

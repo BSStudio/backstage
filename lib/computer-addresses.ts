@@ -1,19 +1,18 @@
 import { BlockList } from "node:net";
 import { z } from "zod";
 
-// Separate from `lib/computers.ts` because client components import that one, and this
-// reads the environment.
+const SubnetsSchema = z.array(z.string().trim().pipe(z.cidrv4()));
 
-// An entry that is not a subnet is skipped, so a typo cannot take the page down.
+/** None when any entry is malformed. */
 function preferredSubnets(): BlockList[] {
-  return (process.env.COMPUTER_SUBNETS ?? "").split(",").flatMap((entry) => {
-    const parsed = z.cidrv4().safeParse(entry.trim());
-    if (!parsed.success) return [];
-
-    const [network, prefix] = parsed.data.split("/");
+  const { data = [] } = SubnetsSchema.safeParse(
+    process.env.COMPUTER_SUBNETS?.split(","),
+  );
+  return data.map((cidr) => {
+    const [network, prefix] = cidr.split("/");
     const subnet = new BlockList();
     subnet.addSubnet(network, Number(prefix), "ipv4");
-    return [subnet];
+    return subnet;
   });
 }
 

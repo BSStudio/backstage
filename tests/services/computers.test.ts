@@ -33,6 +33,10 @@ const PING = {
   },
 };
 
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
 function addComputer(
   data: Partial<Prisma.ComputerCreateInput> = {},
 ): Promise<Computer> {
@@ -443,6 +447,15 @@ describe("listComputers", () => {
     );
   });
 
+  it("picks the addresses to show by the configured subnets", async () => {
+    vi.stubEnv("COMPUTER_SUBNETS", "192.168.6.0/24");
+    await addComputer({ metadata: PING.metadata });
+
+    const [computer] = await listComputers(getTestPrisma());
+
+    expect(computer.ipAddresses).toEqual(["192.168.6.14"]);
+  });
+
   it("survives a row whose metadata no longer matches the schema", async () => {
     await addComputer({ metadata: "not an object" });
 
@@ -587,10 +600,6 @@ describe("buildComputerRdp", () => {
     vi.stubEnv("COMPUTER_RDP_AD_DOMAIN", "BSS");
 
     await addComputer();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("names the file after the machine and addresses it at the configured host", async () => {

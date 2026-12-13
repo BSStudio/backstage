@@ -140,7 +140,7 @@ It asks only for what Backstage can see — a picture, a university and a major.
 
 **The install command fetches the agent at the version the server runs.** The two have to speak the same protocol, and the latest release may not be deployed yet. `releaseRef` turns the running version into a tag or a commit, and the command names it for both the script it downloads and the ones that script fetches.
 
-**An agent update keeps the computer's token.** The installer leaves the token and the config where they are and replaces only the scripts and the scheduled task, so the update command carries no secret and is the same for every computer. The portal offers it whatever version the agent reports: that version is Backstage's, and most releases leave the agent unchanged, so a mismatch does not mean there is something to update.
+**An agent update keeps the computer's token.** The installer keeps the token and the settings and replaces only the agent script and the scheduled task, so the update command carries no secret and is the same for every computer. The portal offers it whatever version the agent reports: that version is Backstage's, and most releases leave the agent unchanged, so a mismatch does not mean there is something to update.
 
 **The agent reports facts; the portal decides what they mean.** A locked machine counts as free, but the agent sends `loggedInUser` and `locked` rather than the conclusion. Changing what counts as free is then a portal change instead of a reinstall on three workstations. That is also why `metadata` is JSON rather than columns, and why every field in it is optional with absent distinguishable from empty: an old agent keeps working.
 

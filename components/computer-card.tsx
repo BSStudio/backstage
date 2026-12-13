@@ -1,4 +1,3 @@
-import { displayedAddresses } from "@/lib/computer-addresses";
 import {
   COMPUTER_TONE_STYLE,
   type ComputerGauge,
@@ -41,7 +40,6 @@ export function ComputerCard({
   // a live one. Only what is still true survives going offline.
   const gauges =
     computer.status === "ONLINE" ? computerGauges(computer.metadata) : [];
-  const addresses = displayedAddresses(computer.metadata.ipAddresses ?? []);
 
   return (
     <div
@@ -89,10 +87,10 @@ export function ComputerCard({
       )}
 
       <div className="mt-auto flex flex-col gap-1 text-xs text-muted-foreground">
-        {addresses.length > 0 && (
+        {computer.ipAddresses.length > 0 && (
           <span>
-            {addresses.length === 1 ? "IP-cím" : "IP-címek"}:{" "}
-            {addresses.join(", ")}
+            {computer.ipAddresses.length === 1 ? "IP-cím" : "IP-címek"}:{" "}
+            {computer.ipAddresses.join(", ")}
           </span>
         )}
         <div className="flex items-baseline justify-between gap-3">
