@@ -8,6 +8,7 @@ param(
     [string]$BaseUrl,
     [string]$Code,
     [ValidateRange(30, 3600)][int]$IntervalSeconds = 60,
+    [switch]$Update,
     [switch]$Uninstall
 )
 
@@ -36,7 +37,7 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
     throw 'Run this from an elevated PowerShell (Run as administrator).'
 }
 
-if (-not $Uninstall -and -not ($BaseUrl -and $Code)) {
+if (-not $Uninstall -and -not $Update -and -not ($BaseUrl -and $Code)) {
     throw 'Get the install command of this computer from Backstage.'
 }
 
@@ -56,6 +57,11 @@ try {
 
     if ($Uninstall) {
         & $installer -Uninstall
+        return
+    }
+
+    if ($Update) {
+        & $installer -Update -AgentVersion $Ref
         return
     }
 

@@ -15,6 +15,10 @@ Reinstalling works the same way. The agent already there keeps running until the
 
 To test a branch, replace the version in the command, both in the URL and after `-Ref`.
 
+## Update
+
+Pick **Agent frissítése** in the computer's menu on `/computers` and paste the command into an **elevated** Windows PowerShell on that computer. It installs the version Backstage runs and keeps the computer's token and settings, so it never expires and works on every computer that has an agent of v1.5.0 or newer.
+
 ## What the installer sets up
 
 Everything lands in `C:\Program Files\BSS\backstage-agent\`, readable only by SYSTEM and Administrators.

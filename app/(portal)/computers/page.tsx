@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ComputerCard } from "@/components/computer-card";
 import { Card } from "@/components/ui/card";
+import { agentUpdateCommand } from "@/lib/agent-install";
 import { COMPUTER_REFRESH_MS } from "@/lib/computers";
 import { canManageComputers } from "@/lib/permissions";
 import prisma from "@/lib/prisma";
@@ -67,7 +68,12 @@ export default async function ComputersPage() {
                           name={computer.name}
                         />
                       )}
-                      {canManage && <ComputerMenu computer={computer} />}
+                      {canManage && (
+                        <ComputerMenu
+                          computer={computer}
+                          updateCommand={agentUpdateCommand()}
+                        />
+                      )}
                     </div>
                   }
                 />
