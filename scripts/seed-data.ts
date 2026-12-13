@@ -573,6 +573,7 @@ export const SEED_COMPUTERS: SeedComputer[] = [
       cpuPercent: 8,
       memoryPercent: 30,
       diskPercent: 55,
+      ipAddresses: ["192.168.6.13"],
       agentVersion: "v1.1.1",
     },
   },
@@ -586,6 +587,7 @@ export const SEED_COMPUTERS: SeedComputer[] = [
       cpuPercent: 34,
       memoryPercent: 61,
       diskPercent: 88,
+      ipAddresses: ["192.168.6.14", "203.0.113.14"],
       loggedInUser: "BSS\\nkovacs",
       locked: false,
       agentVersion: "v1.1.1",
@@ -614,6 +616,7 @@ export const SEED_COMPUTERS: SeedComputer[] = [
     minutesAgo: 240,
     metadata: {
       os: "Microsoft Windows 11 Pro",
+      ipAddresses: ["192.168.6.17"],
       loggedInUser: null,
       agentVersion: "v1.1.0",
     },

@@ -156,7 +156,9 @@ A refresh re-runs the whole route, so the dashboard pays for its other widgets t
 
 **Only editing stations have occupancy.** Sessions on the ingest and sound computers never time out, so a signed-in user there does not mean somebody is at the machine. The portal drops those fields before saving rather than hiding them, and the dashboard, which answers where a member can sit down, leaves these computers out. The type lives in the portal instead of the agent's config, so changing it needs no reinstall.
 
-**An offline machine renders no gauges and no occupancy.** Those are its last readings rather than its current ones, and a stale bar reads exactly like a live one. Offline collapses to the name, the badge, when it last pinged and which agent it is running — everything still true.
+**An offline machine renders no gauges and no occupancy.** Those are its last readings rather than its current ones, and a stale bar reads exactly like a live one. Offline collapses to the name, the badge, when it last pinged, its IP addresses and which agent it is running — everything still true. The addresses can change while a machine is silent, but rarely do, and a silent agent does not mean the machine cannot be reached.
+
+**The card shows the IP addresses in the subnets members use.** A computer can have several network cards, and an editing station has both an internal and a public address. The agent reports every IPv4 address and `COMPUTER_SUBNETS` names the subnets worth showing, in order, so a change of network is a setting rather than an agent update. When no address is in any of them the card shows all, because an unexpected address still says more than none.
 
 **An offline machine still offers its `.rdp` file.** A silent agent says the agent is silent; it says nothing about whether the workstation answers RDP. Withholding the download would be the portal asserting something it does not know, which is the same line `computerVerdict` walks when a missing `loggedInUser` reads as `Online` rather than `Szabad`.
 

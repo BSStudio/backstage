@@ -26,6 +26,7 @@ const PING = {
     cpuPercent: 12,
     memoryPercent: 41.4,
     diskPercent: 78,
+    ipAddresses: ["192.168.6.14", "203.0.113.83"],
     loggedInUser: "BSS\\nkovacs",
     locked: false,
     agentVersion: "1.0.0",
@@ -378,6 +379,7 @@ describe("recordComputerPing", () => {
     ["a body that is not an object", "nle4"],
     ["an out-of-range percentage", { metadata: { cpuPercent: 120 } }],
     ["a non-numeric percentage", { metadata: { cpuPercent: "12" } }],
+    ["a malformed address", { metadata: { ipAddresses: ["192.168.6"] } }],
   ])("rejects a ping with %s", async (_label, body) => {
     const computer = await addComputer();
 

@@ -1,6 +1,6 @@
 # Workstation agent
 
-A heartbeat for one studio computer. It pings `POST /api/computers/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk and, on an editing station, who is using it, at the machine or over RDP.
+A heartbeat for one studio computer. It pings `POST /api/computers/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk, IPv4 addresses and, on an editing station, who is using it, at the machine or over RDP.
 
 Windows PowerShell 5.1, which every Windows box already has. Nothing to install but the scripts here.
 
