@@ -123,7 +123,9 @@ Stop-RunningAgents
 
 Copy-Item -Path (Join-Path $PSScriptRoot 'backstage-agent.ps1') -Destination $InstallDir -Force
 
-$config | ConvertTo-Json | Set-Content -Path $ConfigPath -Encoding UTF8
+# -Update has no other copy of the config, so a failed write must not touch it.
+$config | ConvertTo-Json | Set-Content -Path "$ConfigPath.new" -Encoding UTF8
+Move-Item -Path "$ConfigPath.new" -Destination $ConfigPath -Force
 
 # DPAPI at machine scope, because the agent has to decrypt this with no human present. That
 # puts it within reach of anything running as local admin — the ACL above is what keeps
