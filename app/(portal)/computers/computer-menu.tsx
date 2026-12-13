@@ -166,8 +166,7 @@ export function ComputerMenu({
             <DialogTitle>Agent frissítése: {name}</DialogTitle>
             <DialogDescription>
               Illeszd be ezt a parancsot a számítógépen egy rendszergazdaként
-              indított Windows PowerShellbe. Nem jár le, bármelyik gépen újra
-              futtatható.
+              indított Windows PowerShellbe. Bármelyik gépen újra futtatható.
             </DialogDescription>
           </DialogHeader>
           <CopyField label="Frissítőparancs" value={updateCommand} multiline />

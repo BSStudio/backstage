@@ -17,7 +17,7 @@ To test a branch, replace the version in the command, both in the URL and after 
 
 ## Update
 
-Pick **Agent frissítése** in the computer's menu on `/computers` and paste the command into an **elevated** Windows PowerShell on that computer. It installs the version Backstage runs and keeps the computer's token and settings, so it never expires and works on every computer that has an agent of v1.5.0 or newer. If it fails halfway, the agent is stopped: run the command again.
+Pick **Agent frissítése** in the computer's menu on `/computers` and paste the command into an **elevated** Windows PowerShell on that computer. It installs the version Backstage runs and keeps the computer's token and settings, so it works on every computer that has an agent of v1.5.0 or newer. If it fails halfway, the agent is stopped: run the command again.
 
 ## What the installer sets up
 
