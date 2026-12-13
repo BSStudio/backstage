@@ -5,6 +5,7 @@ import {
   Prisma,
   type PrismaClient,
 } from "@/app/generated/prisma/client";
+import { displayedAddresses } from "@/lib/computer-addresses";
 import { hashComputerSecret, mintComputerSecret } from "@/lib/computer-tokens";
 import {
   type ComputerStatus,
@@ -38,6 +39,8 @@ export interface ComputerView {
   status: ComputerStatus;
   lastSeenAt: Date | null;
   metadata: ComputerMetadata;
+  /** The reported ones worth showing, most important first. */
+  ipAddresses: string[];
 }
 
 // Re-parsed rather than cast, so a row written by an older agent is still readable.
@@ -46,13 +49,15 @@ function readMetadata(computer: Computer): ComputerMetadata {
 }
 
 function toView(computer: Computer, now: Date): ComputerView {
+  const metadata = readMetadata(computer);
   return {
     id: computer.id,
     name: computer.name,
     kind: computer.kind,
     status: computerStatus(computer.lastSeenAt, now),
     lastSeenAt: computer.lastSeenAt,
-    metadata: readMetadata(computer),
+    metadata,
+    ipAddresses: displayedAddresses(metadata.ipAddresses ?? []),
   };
 }
 

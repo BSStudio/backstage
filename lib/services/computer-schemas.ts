@@ -19,6 +19,7 @@ export const ComputerMetadataSchema = z.object({
   cpuPercent: z.number().min(0).max(100).optional(),
   memoryPercent: z.number().min(0).max(100).optional(),
   diskPercent: z.number().min(0).max(100).optional(),
+  ipAddresses: z.array(z.ipv4()).max(20).optional(),
   // Null when nobody is signed in; absent when the agent does not report it at all.
   loggedInUser: z.string().trim().max(120).nullable().optional(),
   // The lock or sign-in screen is up. Reported rather than resolved into "free" here, so

@@ -26,11 +26,16 @@ const PING = {
     cpuPercent: 12,
     memoryPercent: 41.4,
     diskPercent: 78,
+    ipAddresses: ["192.168.6.14", "203.0.113.83"],
     loggedInUser: "BSS\\nkovacs",
     locked: false,
     agentVersion: "1.0.0",
   },
 };
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 function addComputer(
   data: Partial<Prisma.ComputerCreateInput> = {},
@@ -378,6 +383,7 @@ describe("recordComputerPing", () => {
     ["a body that is not an object", "nle4"],
     ["an out-of-range percentage", { metadata: { cpuPercent: 120 } }],
     ["a non-numeric percentage", { metadata: { cpuPercent: "12" } }],
+    ["a malformed address", { metadata: { ipAddresses: ["192.168.6"] } }],
   ])("rejects a ping with %s", async (_label, body) => {
     const computer = await addComputer();
 
@@ -439,6 +445,15 @@ describe("listComputers", () => {
     expect(await listComputers(prisma, { includePending: true })).toMatchObject(
       [{ id: "nle4", status: "PENDING", lastSeenAt: null }],
     );
+  });
+
+  it("picks the addresses to show by the configured subnets", async () => {
+    vi.stubEnv("COMPUTER_SUBNETS", "192.168.6.0/24");
+    await addComputer({ metadata: PING.metadata });
+
+    const [computer] = await listComputers(getTestPrisma());
+
+    expect(computer.ipAddresses).toEqual(["192.168.6.14"]);
   });
 
   it("survives a row whose metadata no longer matches the schema", async () => {
@@ -585,10 +600,6 @@ describe("buildComputerRdp", () => {
     vi.stubEnv("COMPUTER_RDP_AD_DOMAIN", "BSS");
 
     await addComputer();
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
 
   it("names the file after the machine and addresses it at the configured host", async () => {

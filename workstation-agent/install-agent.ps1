@@ -9,7 +9,9 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Install')][string]$BaseUrl,
     [Parameter(Mandatory, ParameterSetName = 'Install')][string]$Code,
     [Parameter(ParameterSetName = 'Install')][ValidateRange(30, 3600)][int]$IntervalSeconds = 60,
-    [Parameter(ParameterSetName = 'Install')][string]$AgentVersion = 'dev',
+    [Parameter(ParameterSetName = 'Install')]
+    [Parameter(ParameterSetName = 'Update')][string]$AgentVersion = 'dev',
+    [Parameter(Mandatory, ParameterSetName = 'Update')][switch]$Update,
     [Parameter(Mandatory, ParameterSetName = 'Uninstall')][switch]$Uninstall
 )
 
@@ -18,6 +20,8 @@ $ErrorActionPreference = 'Stop'
 # Only administrators can create folders here, so nobody can keep access to this one by
 # creating it first.
 $InstallDir = "$env:ProgramFiles\BSS\backstage-agent"
+$ConfigPath = Join-Path $InstallDir 'config.json'
+$SecretPath = Join-Path $InstallDir 'secret.dat'
 $TaskName = 'BSS Backstage Agent'
 $EventSource = 'BackstageAgent'
 $AgentScript = 'backstage-agent.ps1'
@@ -60,6 +64,10 @@ if ($Uninstall) {
     return
 }
 
+if ($Update -and -not ((Test-Path $ConfigPath) -and (Test-Path $SecretPath))) {
+    throw 'There is no agent to update on this computer. Get its install command from Backstage.'
+}
+
 # ─── Folder and event source ─────────────────────────────────────────────────
 
 New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
@@ -75,20 +83,33 @@ if (-not [Diagnostics.EventLog]::SourceExists($EventSource)) {
     New-EventLog -LogName Application -Source $EventSource
 }
 
-# ─── Token ───────────────────────────────────────────────────────────────────
+# ─── Config and token ────────────────────────────────────────────────────────
 
-$BaseUrl = $BaseUrl.TrimEnd('/')
-
-# Before the running agent is stopped, so that a bad code leaves it running.
-try {
-    $enrolled = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/computers/enroll" -TimeoutSec 30 `
-        -ContentType 'application/json' -Body (@{ code = $Code } | ConvertTo-Json)
+# Before the running agent is stopped, so that a bad code or config leaves it running.
+if ($Update) {
+    $config = Get-Content -Path $ConfigPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    $config.agentVersion = $AgentVersion
 }
-catch {
-    if ($_.Exception.Response.StatusCode -eq 401) {
-        throw 'This install command has expired or was already used. Get a new one from Backstage.'
+else {
+    $BaseUrl = $BaseUrl.TrimEnd('/')
+
+    try {
+        $enrolled = Invoke-RestMethod -Method Post -Uri "$BaseUrl/api/computers/enroll" -TimeoutSec 30 `
+            -ContentType 'application/json' -Body (@{ code = $Code } | ConvertTo-Json)
     }
-    throw
+    catch {
+        if ($_.Exception.Response.StatusCode -eq 401) {
+            throw 'This install command has expired or was already used. Get a new one from Backstage.'
+        }
+        throw
+    }
+
+    $config = [pscustomobject]@{
+        baseUrl         = $BaseUrl
+        computerId      = $enrolled.computerId
+        intervalSeconds = $IntervalSeconds
+        agentVersion    = $AgentVersion
+    }
 }
 
 # ─── Files ───────────────────────────────────────────────────────────────────
@@ -102,21 +123,20 @@ Stop-RunningAgents
 
 Copy-Item -Path (Join-Path $PSScriptRoot 'backstage-agent.ps1') -Destination $InstallDir -Force
 
-@{
-    baseUrl         = $BaseUrl
-    computerId      = $enrolled.computerId
-    intervalSeconds = $IntervalSeconds
-    agentVersion    = $AgentVersion
-} | ConvertTo-Json | Set-Content -Path (Join-Path $InstallDir 'config.json') -Encoding UTF8
+# -Update has no other copy of the config, so a failed write must not touch it.
+$config | ConvertTo-Json | Set-Content -Path "$ConfigPath.new" -Encoding UTF8
+Move-Item -Path "$ConfigPath.new" -Destination $ConfigPath -Force
 
 # DPAPI at machine scope, because the agent has to decrypt this with no human present. That
 # puts it within reach of anything running as local admin — the ACL above is what keeps
 # everyone else out, and deleting the computer in Backstage is what revokes it.
-Add-Type -AssemblyName System.Security
-[IO.File]::WriteAllBytes(
-    (Join-Path $InstallDir 'secret.dat'),
-    [Security.Cryptography.ProtectedData]::Protect(
-        [Text.Encoding]::UTF8.GetBytes($enrolled.token), $null, 'LocalMachine'))
+if (-not $Update) {
+    Add-Type -AssemblyName System.Security
+    [IO.File]::WriteAllBytes(
+        $SecretPath,
+        [Security.Cryptography.ProtectedData]::Protect(
+            [Text.Encoding]::UTF8.GetBytes($enrolled.token), $null, 'LocalMachine'))
+}
 
 # ─── Scheduled task ──────────────────────────────────────────────────────────
 
@@ -151,5 +171,5 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger $triggers `
 Start-ScheduledTask -TaskName $TaskName
 
 Write-Host ""
-Write-Host "Installed $AgentVersion as '$TaskName', reporting as '$($enrolled.computerId)' every $IntervalSeconds seconds."
+Write-Host "Installed $AgentVersion as '$TaskName', reporting as '$($config.computerId)' every $($config.intervalSeconds) seconds."
 Write-Host "Check it: Get-WinEvent -FilterHashtable @{LogName='Application'; ProviderName='$EventSource'} -MaxEvents 10"

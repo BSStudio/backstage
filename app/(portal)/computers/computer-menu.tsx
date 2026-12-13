@@ -4,12 +4,14 @@ import {
   EllipsisVertical,
   Loader2,
   Pencil,
+  RefreshCw,
   Terminal,
   Trash2,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { CopyField } from "@/components/copy-field";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -43,11 +46,18 @@ import type { ComputerView } from "@/lib/services/computers";
 import { ComputerForm, type ComputerFormValues } from "./computer-form";
 import { InstallCommand } from "./install-command";
 
-export function ComputerMenu({ computer }: { computer: ComputerView }) {
+export function ComputerMenu({
+  computer,
+  updateCommand,
+}: {
+  computer: ComputerView;
+  updateCommand: string;
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [install, setInstall] = useState<AgentInstall | null>(null);
   const [installing, setInstalling] = useState(false);
+  const [updating, setUpdating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [isIssuing, startIssuing] = useTransition();
   const [isDeleting, startDeleting] = useTransition();
@@ -119,6 +129,12 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
             <Terminal />
             Telepítőparancs
           </DropdownMenuItem>
+          {computer.lastSeenAt && (
+            <DropdownMenuItem onClick={() => setUpdating(true)}>
+              <RefreshCw />
+              Agent frissítése
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             variant="destructive"
             onClick={() => setDeleting(true)}
@@ -141,6 +157,19 @@ export function ComputerMenu({ computer }: { computer: ComputerView }) {
       <Dialog open={installing} onOpenChange={setInstalling}>
         <DialogContent className="sm:max-w-xl">
           {install && <InstallCommand {...install} />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={updating} onOpenChange={setUpdating}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>Agent frissítése: {name}</DialogTitle>
+            <DialogDescription>
+              Illeszd be ezt a parancsot a számítógépen egy rendszergazdaként
+              indított Windows PowerShellbe. Bármelyik gépen újra futtatható.
+            </DialogDescription>
+          </DialogHeader>
+          <CopyField label="Frissítőparancs" value={updateCommand} multiline />
         </DialogContent>
       </Dialog>
 

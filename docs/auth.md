@@ -57,7 +57,7 @@ It lives **outside** `lib/session.ts` on purpose. Login and client-credentials t
 
 An agent signs in with a token of Backstage's own. A leader who adds a machine or reinstalls its agent gets an install code, which works once and for `INSTALL_CODE_VALID_MINUTES`. The installer exchanges it at `POST /api/computers/enroll` for a permanent token that nobody sees. Both are 256 random bits (`lib/computer-tokens.ts`). Backstage stores only their SHA-256 digests; the computer keeps its token encrypted, in a file only SYSTEM and administrators can read.
 
-Issuing a code leaves the current token working and replaces any earlier code. Redeeming it replaces the token, and deleting the machine revokes it. The token says which machine is calling and opens nothing but that machine's ping.
+Issuing a code leaves the current token working and replaces any earlier code. Redeeming it replaces the token, and deleting the machine revokes it. Updating the agent keeps the token and needs no code. The token says which machine is calling and opens nothing but that machine's ping.
 
 ## CardDAV access
 

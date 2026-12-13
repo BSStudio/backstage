@@ -86,17 +86,25 @@ export function ComputerCard({
         </div>
       )}
 
-      <div className="mt-auto flex items-baseline justify-between gap-3 text-xs text-muted-foreground">
-        {computer.lastSeenAt && (
-          <span className="shrink-0">
-            Utolsó ping: {formatLastSeen(computer.lastSeenAt)}
+      <div className="mt-auto flex flex-col gap-1 text-xs text-muted-foreground">
+        {computer.ipAddresses.length > 0 && (
+          <span>
+            {computer.ipAddresses.length === 1 ? "IP-cím" : "IP-címek"}:{" "}
+            {computer.ipAddresses.join(", ")}
           </span>
         )}
-        {computer.metadata.agentVersion && (
-          <span className="truncate" title={computer.metadata.agentVersion}>
-            Agent: {computer.metadata.agentVersion}
-          </span>
-        )}
+        <div className="flex items-baseline justify-between gap-3">
+          {computer.lastSeenAt && (
+            <span className="shrink-0">
+              Utolsó ping: {formatLastSeen(computer.lastSeenAt)}
+            </span>
+          )}
+          {computer.metadata.agentVersion && (
+            <span className="truncate" title={computer.metadata.agentVersion}>
+              Agent: {computer.metadata.agentVersion}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

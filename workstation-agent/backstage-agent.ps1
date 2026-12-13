@@ -162,6 +162,17 @@ function Get-Metadata {
     }
     catch { }
 
+    # Windows makes up a 169.254 address for a card that got none. The portal rejects a ping
+    # with more than 20.
+    try {
+        $meta.ipAddresses = [string[]]@(
+            Get-CimInstance Win32_NetworkAdapterConfiguration -Filter 'IPEnabled = TRUE' |
+                ForEach-Object { $_.IPAddress } |
+                Where-Object { $_ -match '^\d+(\.\d+){3}$' -and $_ -notlike '169.254.*' } |
+                Select-Object -First 20)
+    }
+    catch { }
+
     # Left out entirely on failure rather than reported as null, which would claim the machine
     # is free on the strength of a query that did not run.
     try {

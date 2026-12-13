@@ -1,6 +1,6 @@
 # Workstation agent
 
-A heartbeat for one studio computer. It pings `POST /api/computers/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk and, on an editing station, who is using it, at the machine or over RDP.
+A heartbeat for one studio computer. It pings `POST /api/computers/ping` every minute and `/computers` renders what it reports: OS, CPU, memory, disk, IPv4 addresses and, on an editing station, who is using it, at the machine or over RDP.
 
 Windows PowerShell 5.1, which every Windows box already has. Nothing to install but the scripts here.
 
@@ -14,6 +14,10 @@ The command downloads the scripts at the version Backstage runs and exchanges it
 Reinstalling works the same way. The agent already there keeps running until the code is exchanged, so an expired command breaks nothing. A command that fails after that has used up its code: get a new one.
 
 To test a branch, replace the version in the command, both in the URL and after `-Ref`.
+
+## Update
+
+Pick **Agent frissítése** in the computer's menu on `/computers` and paste the command into an **elevated** Windows PowerShell on that computer. It installs the version Backstage runs and keeps the computer's token and settings, so it works on every computer that has an agent of v1.5.0 or newer. If it fails halfway, the agent is stopped: run the command again.
 
 ## What the installer sets up
 
