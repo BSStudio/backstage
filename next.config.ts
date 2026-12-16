@@ -45,7 +45,8 @@ export default withSentryConfig(nextConfig, {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   authToken: sentryAuthToken,
-  silent: !process.env.CI,
+  // A failed upload does not fail the build, it is only logged.
+  silent: !upload,
   telemetry: false,
   widenClientFileUpload: true,
   // Proxy events through our own origin so ad blockers cannot drop them by hostname.
