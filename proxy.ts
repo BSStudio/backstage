@@ -3,13 +3,7 @@ import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isCardDavPath, isDavMethod } from "@/lib/carddav/paths";
 
-const publicPaths = [
-  "/api/auth",
-  "/api/health",
-  "/api/usernames",
-  "/login",
-  "/monitoring",
-];
+const publicPaths = ["/api/auth", "/api/health", "/api/usernames", "/login"];
 
 // Matched whole, so a route added beside one does not inherit its exemption.
 const exactPublicPaths = ["/api/computers/enroll", "/api/computers/ping"];

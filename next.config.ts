@@ -49,8 +49,6 @@ export default withSentryConfig(nextConfig, {
   silent: !upload,
   telemetry: false,
   widenClientFileUpload: true,
-  // Proxy events through our own origin so ad blockers cannot drop them by hostname.
-  tunnelRoute: "/monitoring",
   sourcemaps: {
     upload,
     injectDebugIds: upload,
