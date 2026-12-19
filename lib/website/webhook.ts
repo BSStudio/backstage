@@ -41,8 +41,7 @@ export interface WebsiteMember {
 }
 
 export type WebsiteOperation =
-  | { op: "upsert"; member: WebsiteMember }
-  | { op: "archive"; sub: string };
+  { op: "upsert"; member: WebsiteMember } | { op: "archive"; sub: string };
 
 export type WebsitePushPayload =
   | { operations: WebsiteOperation[] }
