@@ -31,8 +31,7 @@ const HANDLERS_BY_TARGET: Record<SyncTarget, OperationHandlers> = {
 };
 
 export type SyncResult =
-  | { success: true; result: unknown }
-  | { success: false; error: string };
+  { success: true; result: unknown } | { success: false; error: string };
 
 export function collectSyncErrors(results: SyncResult[]): string[] {
   return results
